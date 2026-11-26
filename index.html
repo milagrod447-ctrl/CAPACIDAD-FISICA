@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VozMotora+ · Lugares Accesibles y Guía Tri-Modal por Voz, Teclado y Botones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #070B14;
+            --bg-surface: #0D1526;
+            --bg-elevated: #13203B;
+            --cyan-glow: #38BDF8;
+            --amber-warm: #FBBF24;
+            --emerald-ok: #34D399;
+            --text-pure: #F8FAFC;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-deep);
+            color: var(--text-pure);
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        /* Escala tipográfica fluida y de máxima legibilidad AAA */
+        .hero-title {
+            font-size: clamp(1.9rem, 4vw, 3.1rem);
+            line-height: 1.14;
+        }
+
+        .section-title {
+            font-size: clamp(1.45rem, 2.5vw, 2.05rem);
+            line-height: 1.24;
+        }
+
+        .readable-text {
+            font-size: clamp(1.02rem, 1.35vw, 1.16rem);
+            line-height: 1.72;
+        }
+
+        /* Halos ambientales sutiles */
+        .ambient-glow {
+            position: fixed;
+            border-radius: 9999px;
+            filter: blur(115px);
+            opacity: 0.14;
+            pointer-events: none;
+            z-index: 0;
+            animation: driftGlow 18s ease-in-out infinite alternate;
+        }
+
+        .glow-cyan {
+            width: 38vw;
+            height: 38vw;
+            top: -8vw;
+            left: -8vw;
+            background: radial-gradient(circle, #38BDF8, transparent 70%);
+        }
+
+        .glow-amber {
+            width: 36vw;
+            height: 36vw;
+            bottom: -8vw;
+            right: -6vw;
+            background: radial-gradient(circle, #FBBF24, transparent 70%);
+            animation-delay: -6s;
+        }
+
+        @keyframes driftGlow {
+            0% { transform: translate3d(0, 0, 0) scale(1); }
+            100% { transform: translate3d(2.5vw, 2vh, 0) scale(1.06); }
+        }
+
+        /* Botones grandes accesibles (>= 52px de alto, alto contraste y foco evidente) */
+        .tri-btn {
+            min-height: 52px;
+            padding: 0.65rem 1.05rem;
+            border-radius: 1rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            border: 2px solid rgba(148, 163, 184, 0.35);
+            background-color: #0F172A;
+            color: #F8FAFC;
+            transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .tri-btn:hover {
+            background-color: #1E293B;
+            border-color: #38BDF8;
+            transform: translateY(-1px);
+        }
+
+        .tri-btn:active {
+            transform: scale(0.98);
+        }
+
+        .tri-btn:focus-visible,
+        .map-node:focus-visible {
+            outline: 3px solid #FBBF24;
+            outline-offset: 3px;
+            box-shadow: 0 0 0 6px rgba(251, 191, 36, 0.28);
+        }
+
+        .tri-btn-primary {
+            background: linear-gradient(135deg, #0284C7, #0369A1);
+            border-color: #38BDF8;
+            color: #FFFFFF;
+        }
+
+        .tri-btn-primary:hover {
+            background: linear-gradient(135deg, #0369A1, #075985);
+            border-color: #7DD3FC;
+        }
+
+        .tri-btn-mic-on {
+            background: rgba(6, 78, 59, 0.9);
+            border-color: #34D399;
+            color: #ECFDF5;
+            box-shadow: 0 0 18px rgba(52, 211, 153, 0.28);
+        }
+
+        .tri-btn-active-pill {
+            background-color: #164E63;
+            border-color: #38BDF8;
+            color: #FFFFFF;
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+        }
+
+        /* Insignia de tecla de atajo dentro de los botones */
+        .kbd-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 1.55rem;
+            height: 1.45rem;
+            padding: 0 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 800;
+            border-radius: 0.45rem;
+            background-color: rgba(7, 11, 20, 0.85);
+            border: 1px solid rgba(148, 163, 184, 0.5);
+            color: #FBBF24;
+            letter-spacing: 0.02em;
+        }
+
+        /* Indicadores luminosos y ecualizador */
+        .pulse-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 9999px;
+            display: inline-block;
+        }
+
+        .dot-mic-live {
+            background-color: #34D399;
+            box-shadow: 0 0 12px #34D399;
+            animation: pulseBeacon 1.5s ease-in-out infinite;
+        }
+
+        .dot-voice-live {
+            background-color: #FBBF24;
+            box-shadow: 0 0 12px #FBBF24;
+            animation: pulseBeacon 1.1s ease-in-out infinite;
+        }
+
+        .dot-standby {
+            background-color: #64748B;
+        }
+
+        @keyframes pulseBeacon {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.35); opacity: 0.65; }
+        }
+
+        .eq-bar {
+            width: 4px;
+            height: 7px;
+            border-radius: 9999px;
+            background-color: #475569;
+        }
+
+        .eq-active .eq-bar {
+            background-color: #FBBF24;
+            animation: eqWave 0.9s ease-in-out infinite;
+        }
+
+        .eq-active .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+        .eq-active .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+        .eq-active .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+
+        @keyframes eqWave {
+            0%, 100% { height: 7px; }
+            50% { height: 22px; }
+        }
+
+        /* Tarjetas de sección y resaltado luminoso durante la lectura */
+        .section-card {
+            background: rgba(13, 21, 38, 0.92);
+            border: 2px solid rgba(51, 65, 85, 0.8);
+            transition: border-color 0.35s ease, background-color 0.35s ease, box-shadow 0.4s ease, transform 0.35s ease;
+        }
+
+        .section-card.is-reading-now {
+            background: rgba(19, 32, 59, 0.98);
+            border-color: #38BDF8;
+            box-shadow: 0 20px 50px -12px rgba(56, 189, 248, 0.34),
+                        0 0 0 2px rgba(251, 191, 36, 0.45);
+        }
+
+        /* Tarjetas de lugares accesibles */
+        .place-card {
+            background: rgba(7, 11, 20, 0.88);
+            border: 2px solid rgba(51, 65, 85, 0.85);
+            transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .place-card.is-selected-place {
+            border-color: #34D399;
+            background: rgba(12, 34, 43, 0.95);
+            box-shadow: 0 12px 32px -10px rgba(52, 211, 153, 0.35);
+            transform: translateY(-2px);
+        }
+
+        /* Animación suave de ilustraciones SVG */
+        .svg-float {
+            animation: floatGentle 6s ease-in-out infinite;
+        }
+
+        @keyframes floatGentle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .map-node {
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .map-node:hover {
+            filter: brightness(1.18);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            .ambient-glow,
+            .pulse-dot,
+            .eq-active .eq-bar,
+            .svg-float {
+                animation: none !important;
+            }
+            .tri-btn,
+            .section-card,
+            .place-card {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative selection:bg-sky-400/30 selection:text-white">
+
+    <!-- Fondos luminosos ambientales -->
+    <div class="ambient-glow glow-cyan" aria-hidden="true"></div>
+    <div class="ambient-glow glow-amber" aria-hidden="true"></div>
+
+    <!-- =================================================================== -->
+    <!-- PANEL SUPERIOR TRI-MODAL: VOZ + TECLADO + BOTONES GRANDES (>=52PX)  -->
+    <!-- =================================================================== -->
+    <header class="sticky top-0 z-50 bg-[#070B14]/95 backdrop-blur-md border-b-2 border-slate-800 shadow-2xl">
+        <!-- Barra de progreso de narración -->
+        <div id="readingProgressBar" class="w-full h-2 bg-slate-900" role="progressbar" aria-label="Progreso de lectura en voz alta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="readingProgressFill" class="h-full w-0 bg-gradient-to-r from-sky-400 via-amber-400 to-emerald-400 transition-all duration-300"></div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 space-y-3">
+            <!-- Fila 1: Identidad, Estado en vivo y Feedback de Voz/Teclado -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-sky-950/90 border border-sky-400/40 text-sky-300 font-extrabold text-sm tracking-wide">
+                        ♿ VozMotora+
+                    </span>
+                    <span class="text-xs sm:text-sm text-slate-300 font-medium">
+                        Control Tri-Modal: <strong class="text-white">Voz</strong> · <strong class="text-amber-300">Teclado</strong> · <strong class="text-emerald-300">Botones Grandes</strong>
+                    </span>
+                </div>
+
+                <!-- Indicadores en tiempo real -->
+                <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm" aria-live="polite">
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700">
+                        <span id="micDot" class="pulse-dot dot-standby" aria-hidden="true"></span>
+                        <span id="micStatusLabel" class="font-semibold text-slate-200">Micrófono: iniciando...</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700">
+                        <span id="voiceDot" class="pulse-dot dot-standby" aria-hidden="true"></span>
+                        <div id="eqBars" class="flex items-center gap-1 h-5" aria-hidden="true">
+                            <span class="eq-bar"></span>
+                            <span class="eq-bar"></span>
+                            <span class="eq-bar"></span>
+                            <span class="eq-bar"></span>
+                        </div>
+                        <span id="voiceStatusLabel" class="font-semibold text-amber-300">Lector: listo</span>
+                    </div>
+
+                    <div id="liveFeedbackBadge" class="px-3 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-400/50 text-emerald-200 font-semibold">
+                        Esperando comando de voz, tecla o botón
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fila 2: Botones Grandes de Control de Lectura y Micrófono (mínimo 52px de alto) -->
+            <nav aria-label="Controles principales de lectura y voz" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
+                <button type="button" id="btnRead" class="tri-btn tri-btn-primary" aria-label="Leer desde el inicio o sección actual (Tecla L o di Leer)">
+                    <span>▶ Leer</span>
+                    <kbd class="kbd-badge">L</kbd>
+                </button>
+
+                <button type="button" id="btnPause" class="tri-btn" aria-label="Pausar lectura (Tecla P o di Pausar)">
+                    <span>⏸ Pausar</span>
+                    <kbd class="kbd-badge">P</kbd>
+                </button>
+
+                <button type="button" id="btnContinue" class="tri-btn" aria-label="Continuar lectura (Tecla C o di Continuar)">
+                    <span>⏯ Continuar</span>
+                    <kbd class="kbd-badge">C</kbd>
+                </button>
+
+                <button type="button" id="btnStop" class="tri-btn" aria-label="Parar lectura (Tecla S o Escape o di Parar)">
+                    <span>⏹ Parar</span>
+                    <kbd class="kbd-badge">S / Esc</kbd>
+                </button>
+
+                <button type="button" id="btnPrev" class="tri-btn" aria-label="Sección anterior (Flecha Izquierda o di Anterior)">
+                    <span>⏮ Anterior</span>
+                    <kbd class="kbd-badge">←</kbd>
+                </button>
+
+                <button type="button" id="btnNext" class="tri-btn" aria-label="Sección siguiente (Flecha Derecha o Tecla N o di Siguiente)">
+                    <span>⏭ Siguiente</span>
+                    <kbd class="kbd-badge">→ / N</kbd>
+                </button>
+
+                <button type="button" id="btnRepeat" class="tri-btn" aria-label="Repetir sección actual (Tecla R o di Repite)">
+                    <span>🔁 Repetir</span>
+                    <kbd class="kbd-badge">R</kbd>
+                </button>
+
+                <button type="button" id="btnMic" class="tri-btn" aria-label="Activar o reiniciar micrófono (Tecla M o Espacio)">
+                    <span>🎙️ Micrófono</span>
+                    <kbd class="kbd-badge">M / Esp</kbd>
+                </button>
+            </nav>
+
+            <!-- Fila 3: Accesos Rápidos por Sección (Teclas 1 a 6 + Voz + Clic) -->
+            <nav aria-label="Saltar directamente a cada sección (Teclas 1 a 6)" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                <button type="button" data-jump-index="0" class="tri-btn text-xs sm:text-sm" aria-label="Ir a sección 1: Inicio (Tecla 1)">
+                    <kbd class="kbd-badge">1</kbd>
+                    <span>Inicio</span>
+                </button>
+                <button type="button" data-jump-index="1" class="tri-btn text-xs sm:text-sm" aria-label="Ir a sección 2: Lugares y Mapa (Tecla 2)">
+                    <kbd class="kbd-badge">2</kbd>
+                    <span>📍 Lugares</span>
+                </button>
+                <button type="button" data-jump-index="2" class="tri-btn text-xs sm:text-sm" aria-label="Ir a sección 3: Paradeporte (Tecla 3)">
+                    <kbd class="kbd-badge">3</kbd>
+                    <span>🏅 Deporte</span>
+                </button>
+                <button type="button" data-jump-index="3" class="tri-btn text-xs sm:text-sm" aria-label="Ir a sección 4: Tecnología sin manos (Tecla 4)">
+                    <kbd class="kbd-badge">4</kbd>
+                    <span>👁️ Tecnología</span>
+                </button>
+                <button type="button" data-jump-index="4" class="tri-btn text-xs sm:text-sm" aria-label="Ir a sección 5: Salud y Rehabilitación (Tecla 5)">
+                    <kbd class="kbd-badge">5</kbd>
+                    <span>💙 Salud</span>
+                </button>
+                <button type="button" data-jump-index="5" class="tri-btn text-xs sm:text-sm" aria-label="Ir a sección 6: Derechos y Barras (Tecla 6)">
+                    <kbd class="kbd-badge">6</kbd>
+                    <span>⚖️ Derechos</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- CONTENIDO PRINCIPAL DE ALTA LEGIBILIDAD                             -->
+    <!-- =================================================================== -->
+    <main class="relative z-10 flex-1 max-w-7xl mx-auto w-full px-3 sm:px-6 py-8 space-y-10">
+
+        <!-- SECCIÓN 1 (Índice 0): Inicio y Comprensión de la Discapacidad Física -->
+        <section id="sec-inicio" data-section-index="0" data-topic="inicio" class="section-card rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="px-3 py-1 rounded-full bg-sky-950 border border-sky-400/50 text-sky-300 font-bold text-xs uppercase tracking-wider">
+                        Sección 1 · Tecla 1 · Di "Inicio" o "Leer"
+                    </span>
+                </div>
+                <h1 class="hero-title font-extrabold text-white tracking-tight">
+                    Autonomía sin barreras: ubicación accesible, paradeporte y control total por voz, teclado o botones
+                </h1>
+                <p class="readable-text text-slate-200">
+                    Bienvenida y bienvenido a VozMotora+. Esta plataforma está creada para usuarios de silla de ruedas, personas sin manos o sin pies, personas con lesión medular, parálisis cerebral motora, amputaciones o movilidad reducida. Puedes manejar cada función hablando con tu voz, pulsando una sola tecla o tocando botones grandes de alto contraste.
+                </p>
+                <p class="readable-text text-amber-300 font-semibold">
+                    La discapacidad física nunca limita el valor ni el derecho a disfrutar la ciudad: cuando existen rampas reglamentarias, barras de apoyo, transporte de piso bajo y tecnología asistiva, la participación es plena y segura.
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-sky-300 font-extrabold text-sm mb-1">🎙️ 100% por Voz</p>
+                        <p class="text-slate-300 text-sm">Ideal si no usas manos ni pies: di Leer, Pausar, Lugares, Deporte o Siguiente.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-amber-300 font-extrabold text-sm mb-1">⌨️ 100% por Teclado</p>
+                        <p class="text-slate-300 text-sm">Atajos de una tecla (L, P, C, S, R, M, flechas y números 1 al 6) sin combinaciones complejas.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-emerald-300 font-extrabold text-sm mb-1">👆 Botones Grandes</p>
+                        <p class="text-slate-300 text-sm">Áreas táctiles amplias de 52 píxeles con bordes luminosos para uso con puntero o toque.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ilustración SVG Hero -->
+            <div class="lg:col-span-5 flex justify-center">
+                <div class="svg-float w-full max-w-md" aria-hidden="true">
+                    <svg viewBox="0 0 420 320" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto drop-shadow-2xl">
+                        <rect x="14" y="14" width="392" height="292" rx="30" fill="#0A1222" stroke="#1E293B" stroke-width="2.5"/>
+                        <!-- Rampa continua de acceso universal -->
+                        <path d="M40 258H380" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>
+                        <path d="M56 258L210 212H364" stroke="#34D399" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <!-- Silla de ruedas ergonómica y dinámica -->
+                        <circle cx="152" cy="192" r="44" stroke="#38BDF8" stroke-width="8"/>
+                        <circle cx="152" cy="192" r="13" fill="#FBBF24"/>
+                        <line x1="152" y1="148" x2="152" y2="236" stroke="#7DD3FC" stroke-width="2.5"/>
+                        <line x1="108" y1="192" x2="196" y2="192" stroke="#7DD3FC" stroke-width="2.5"/>
+                        <circle cx="228" cy="218" r="17" stroke="#FBBF24" stroke-width="5"/>
+                        <path d="M138 144L174 184H220L202 152H160" stroke="#F8FAFC" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="164" cy="92" r="19" fill="#FBBF24"/>
+                        <path d="M148 118C162 116 176 124 184 144" stroke="#F8FAFC" stroke-width="9" stroke-linecap="round"/>
+                        <!-- Ondas de voz y accesibilidad -->
+                        <path d="M254 84C270 100 270 124 254 140" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/>
+                        <path d="M276 68C300 92 300 132 276 156" stroke="#34D399" stroke-width="4.5" stroke-linecap="round"/>
+                        <path d="M298 52C330 84 330 140 298 172" stroke="#FBBF24" stroke-width="4.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- SECCIÓN 2 (Índice 1): DÓNDE UBICARSE Y LUGARES ACCESIBLES (MAPA)    -->
+        <!-- =================================================================== -->
+        <section id="sec-lugares" data-section-index="1" data-topic="lugares" class="section-card rounded-3xl p-6 sm:p-10 space-y-6">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                <div class="space-y-2 max-w-3xl">
+                    <span class="px-3 py-1 rounded-full bg-emerald-950 border border-emerald-400/50 text-emerald-300 font-bold text-xs uppercase tracking-wider">
+                        Sección 2 · Tecla 2 · Di "Lugares" o "Ubicaciones"
+                    </span>
+                    <h2 class="section-title font-extrabold text-white">
+                        Dónde Ubicarse y Lugares Accesibles con Rampas y Barras de Apoyo
+                    </h2>
+                    <p class="readable-text text-slate-300">
+                        Explora nuestro mapa esquemático interactivo y directorio de entornos adaptados. Filtra por categoría o selecciona cualquier lugar con tu voz, teclado o clic para escuchar sus detalles de rampas, barras de apoyo, baños PMR y acceso sin escalones.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Filtros Tri-Modales de Categorías de Lugares -->
+            <div role="group" aria-label="Filtrar lugares accesibles por categoría" class="flex flex-wrap gap-2.5">
+                <button type="button" data-filter="todos" class="tri-btn tri-btn-active-pill filter-btn">
+                    🗺️ Todos los Lugares (6)
+                </button>
+                <button type="button" data-filter="parques" class="tri-btn filter-btn">
+                    🌳 Parques Inclusivos
+                </button>
+                <button type="button" data-filter="playas" class="tri-btn filter-btn">
+                    🏖️ Playas Accesibles
+                </button>
+                <button type="button" data-filter="locales" class="tri-btn filter-btn">
+                    ☕ Cafés y Locales
+                </button>
+                <button type="button" data-filter="transporte" class="tri-btn filter-btn">
+                    🚌 Transporte y Estaciones
+                </button>
+                <button type="button" data-filter="cultura" class="tri-btn filter-btn">
+                    🏛️ Museos y Cultura
+                </button>
+                <button type="button" data-filter="salud" class="tri-btn filter-btn">
+                    🏊 Salud y Piscinas
+                </button>
+            </div>
+
+            <!-- Mapa Esquemático SVG Interactivo + Ficha Detallada del Lugar Seleccionado -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- Mapa Esquemático SVG de Ciudad Sin Barreras -->
+                <div class="lg:col-span-7 rounded-2xl bg-[#070B14] border-2 border-slate-800 p-4 flex flex-col justify-between">
+                    <div class="flex items-center justify-between mb-2 px-1">
+                        <span class="text-xs sm:text-sm font-bold text-sky-300">Mapa Esquemático de Rutas Sin Escalones (Haz clic o usa Tab + Enter)</span>
+                        <span class="text-xs text-emerald-300 font-semibold">● Rutas 100% Niveladas</span>
+                    </div>
+
+                    <svg viewBox="0 0 640 360" class="w-full h-auto rounded-xl bg-[#09101F] border border-slate-800" role="img" aria-label="Mapa esquemático interactivo de 6 zonas accesibles conectadas por rutas sin escalones">
+                        <!-- Cuadrícula urbana suave -->
+                        <g stroke="#1E293B" stroke-width="1" stroke-dasharray="4 4">
+                            <line x1="0" y1="90" x2="640" y2="90"/>
+                            <line x1="0" y1="180" x2="640" y2="180"/>
+                            <line x1="0" y1="270" x2="640" y2="270"/>
+                            <line x1="160" y1="0" x2="160" y2="360"/>
+                            <line x1="320" y1="0" x2="320" y2="360"/>
+                            <line x1="480" y1="0" x2="480" y2="360"/>
+                        </g>
+
+                        <!-- Franja costera accesible (derecha) -->
+                        <path d="M510 0C490 95 535 185 505 270C490 315 505 340 515 360H640V0H510Z" fill="#0C2D48" fill-opacity="0.55"/>
+                        <path d="M510 0C490 95 535 185 505 270C490 315 505 340 515 360" stroke="#38BDF8" stroke-width="3" stroke-dasharray="8 6"/>
+
+                        <!-- Red de senderos planos y rampas conectadas -->
+                        <path d="M115 95 L300 95 L535 105 M115 95 L125 255 L315 255 L525 255 M300 95 L315 255" stroke="#34D399" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.75"/>
+
+                        <!-- Nodo 1: Parque Inclusivo -->
+                        <g class="map-node" data-place-id="parques" tabindex="0" role="button" aria-label="Ubicar Parques y Plazas Inclusivas">
+                            <circle cx="115" cy="95" r="26" fill="#064E3B" stroke="#34D399" stroke-width="3.5"/>
+                            <text x="115" y="102" text-anchor="middle" font-size="20">🌳</text>
+                            <rect x="42" y="128" width="146" height="24" rx="8" fill="#0F172A" stroke="#34D399" stroke-width="1.5"/>
+                            <text x="115" y="144" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">1. Parques Inclusivos</text>
+                        </g>
+
+                        <!-- Nodo 2: Transporte Adaptado -->
+                        <g class="map-node" data-place-id="transporte" tabindex="0" role="button" aria-label="Ubicar Transporte Público y Estaciones Adaptadas">
+                            <circle cx="300" cy="95" r="26" fill="#1E3A8A" stroke="#38BDF8" stroke-width="3.5"/>
+                            <text x="300" y="102" text-anchor="middle" font-size="20">🚌</text>
+                            <rect x="220" y="128" width="160" height="24" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/>
+                            <text x="300" y="144" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">2. Estaciones y Buses</text>
+                        </g>
+
+                        <!-- Nodo 3: Playas Accesibles -->
+                        <g class="map-node" data-place-id="playas" tabindex="0" role="button" aria-label="Ubicar Playas Accesibles y Turismo Costero">
+                            <circle cx="535" cy="105" r="26" fill="#0C4A6E" stroke="#38BDF8" stroke-width="3.5"/>
+                            <text x="535" y="112" text-anchor="middle" font-size="20">🏖️</text>
+                            <rect x="462" y="138" width="146" height="24" rx="8" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/>
+                            <text x="535" y="154" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">3. Playas Accesibles</text>
+                        </g>
+
+                        <!-- Nodo 4: Cafés y Locales Sin Barreras -->
+                        <g class="map-node" data-place-id="locales" tabindex="0" role="button" aria-label="Ubicar Centros Comerciales, Cafés y Restaurantes Sin Barreras">
+                            <circle cx="125" cy="255" r="26" fill="#78350F" stroke="#FBBF24" stroke-width="3.5"/>
+                            <text x="125" y="262" text-anchor="middle" font-size="20">☕</text>
+                            <rect x="46" y="288" width="158" height="24" rx="8" fill="#0F172A" stroke="#FBBF24" stroke-width="1.5"/>
+                            <text x="125" y="304" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">4. Cafés y Locales</text>
+                        </g>
+
+                        <!-- Nodo 5: Museos y Centros Culturales -->
+                        <g class="map-node" data-place-id="cultura" tabindex="0" role="button" aria-label="Ubicar Museos, Cines y Centros Culturales Inclusivos">
+                            <circle cx="315" cy="255" r="26" fill="#4C1D95" stroke="#C084FC" stroke-width="3.5"/>
+                            <text x="315" y="262" text-anchor="middle" font-size="20">🏛️</text>
+                            <rect x="236" y="288" width="158" height="24" rx="8" fill="#0F172A" stroke="#C084FC" stroke-width="1.5"/>
+                            <text x="315" y="304" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">5. Museos y Cultura</text>
+                        </g>
+
+                        <!-- Nodo 6: Centros de Rehabilitación y Piscinas -->
+                        <g class="map-node" data-place-id="salud" tabindex="0" role="button" aria-label="Ubicar Centros de Rehabilitación, Polideportivos y Piscinas Terapéuticas">
+                            <circle cx="525" cy="255" r="26" fill="#065F46" stroke="#34D399" stroke-width="3.5"/>
+                            <text x="525" y="262" text-anchor="middle" font-size="20">🏊</text>
+                            <rect x="444" y="288" width="162" height="24" rx="8" fill="#0F172A" stroke="#34D399" stroke-width="1.5"/>
+                            <text x="525" y="304" text-anchor="middle" fill="#F8FAFC" font-size="11" font-weight="700">6. Piscinas y Deporte</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Panel Ficha Detallada del Lugar Seleccionado -->
+                <div id="selectedPlacePanel" class="lg:col-span-5 rounded-2xl bg-[#070B14] border-2 border-emerald-400/60 p-5 sm:p-6 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="detailCategoryBadge" class="px-3 py-1 rounded-full bg-emerald-950 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold uppercase">
+                                Entorno Adaptado
+                            </span>
+                            <span class="text-xs text-slate-400 font-semibold">Ficha de Accesibilidad</span>
+                        </div>
+                        <h3 id="detailTitle" class="text-xl sm:text-2xl font-extrabold text-white">
+                            Parques y Plazas Inclusivas
+                        </h3>
+                        <p id="detailDescription" class="text-slate-200 text-sm sm:text-base leading-relaxed">
+                            Espacios verdes con senderos planos pavimentados sin baches, rampas de acceso continuo, baños adaptados PMR con barras laterales abatibles, juegos inclusivos para silla de ruedas y zonas de descanso con sombra y espacio de giro de 150 cm.
+                        </p>
+
+                        <!-- Indicadores físicos verificados -->
+                        <div class="pt-2">
+                            <p class="text-xs font-bold uppercase tracking-wider text-amber-300 mb-2">Infraestructura Física Disponible:</p>
+                            <div id="detailAmenities" class="flex flex-wrap gap-2">
+                                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-200 text-xs font-bold">✅ Rampas &lt; 8%</span>
+                                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-200 text-xs font-bold">✅ Barras de Apoyo</span>
+                                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-200 text-xs font-bold">✅ Baño Adaptado PMR</span>
+                                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-200 text-xs font-bold">✅ Estacionamiento Reservado</span>
+                                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-200 text-xs font-bold">✅ Acceso Sin Escalones</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btnReadSelectedPlace" class="tri-btn tri-btn-primary w-full">
+                        <span>🔊 Escuchar Ficha de este Lugar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cuadrícula de Tarjetas del Directorio de Lugares Accesibles -->
+            <div id="placesDirectoryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
+                <!-- Renderizado dinámicamente y accesible para lectura -->
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- SECCIÓN 3 (Índice 2): Deporte Adaptado y Paradeporte                -->
+        <!-- =================================================================== -->
+        <section id="sec-deporte" data-section-index="2" data-topic="deporte" class="section-card rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-8 space-y-4">
+                <span class="px-3 py-1 rounded-full bg-sky-950 border border-sky-400/50 text-sky-300 font-bold text-xs uppercase tracking-wider">
+                    Sección 3 · Tecla 3 · Di "Deporte" o "Paradeporte"
+                </span>
+                <h2 class="section-title font-extrabold text-white">
+                    Deporte Adaptado y Paradeporte: Fuerza, Técnica y Comunidad
+                </h2>
+                <p class="readable-text text-slate-200">
+                    El deporte adaptado ofrece modalidades diseñadas para cada capacidad motora: baloncesto en silla de ruedas, natación paralímpica con grúas de transferencia y vestuarios accesibles, boccia para personas con movilidad severa o sin uso de brazos, paratletismo en pista, paraciclismo en handbike y tenis en silla de ruedas.
+                </p>
+                <p class="readable-text text-slate-300">
+                    Además de mejorar la resistencia cardiovascular, la postura y el bienestar emocional, los clubes de paradeporte son puntos de encuentro ideales con instalaciones 100% libres de barreras.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-sky-300 font-bold text-sm mb-1">🏀 Cancha y Raqueta</p>
+                        <p class="text-slate-300 text-sm">Baloncesto y tenis en silla de ruedas con sillas deportivas ligeras de alta maniobrabilidad.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-amber-300 font-bold text-sm mb-1">🏊 Agua y Velocidad</p>
+                        <p class="text-slate-300 text-sm">Natación paralímpica, paratletismo de pista y handbike impulsado por tren superior.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-emerald-300 font-bold text-sm mb-1">🎯 Boccia Inclusiva</p>
+                        <p class="text-slate-300 text-sm">Deporte paralímpico de precisión jugable con la mano, el pie o canaleta asistida por voz.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ilustración SVG Paradeporte -->
+            <div class="lg:col-span-4 flex justify-center">
+                <svg viewBox="0 0 280 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-64 sm:w-72 h-auto svg-float" aria-hidden="true">
+                    <rect x="12" y="12" width="256" height="216" rx="26" fill="#0A1222" stroke="#1E293B" stroke-width="2"/>
+                    <path d="M88 46C142 74 142 166 88 194" stroke="#FBBF24" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="88" y1="46" x2="88" y2="194" stroke="#94A3B8" stroke-width="2"/>
+                    <line x1="70" y1="120" x2="188" y2="120" stroke="#38BDF8" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M176 110L192 120L176 130" stroke="#38BDF8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="216" cy="120" r="26" stroke="#F8FAFC" stroke-width="3"/>
+                    <circle cx="216" cy="120" r="15" stroke="#34D399" stroke-width="3"/>
+                    <circle cx="216" cy="120" r="6" fill="#FBBF24"/>
+                    <path d="M44 202C72 192 98 212 126 202C154 192 180 212 208 202C222 197 232 199 240 202" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+                </svg>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- SECCIÓN 4 (Índice 3): Tecnología Asistiva y Control Sin Manos       -->
+        <!-- =================================================================== -->
+        <section id="sec-tecnologia" data-section-index="3" data-topic="tecnologia" class="section-card rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-8 space-y-4">
+                <span class="px-3 py-1 rounded-full bg-amber-950 border border-amber-400/50 text-amber-300 font-bold text-xs uppercase tracking-wider">
+                    Sección 4 · Tecla 4 · Di "Tecnología"
+                </span>
+                <h2 class="section-title font-extrabold text-white">
+                    Tecnología Asistiva y Control Sin Manos ni Pies
+                </h2>
+                <p class="readable-text text-slate-200">
+                    Las interfaces asistivas permiten usar computadoras, teléfonos y electrodomésticos sin depender de las manos ni de los pies. El control por voz continuo, los sistemas de seguimiento ocular o eye-tracking y los pulsadores de cabeza, mentón o soplo ofrecen independencia digital completa.
+                </p>
+                <p class="readable-text text-slate-300">
+                    En el hogar y la ciudad, las sillas de ruedas motorizadas inteligentes y la domótica por voz permiten abrir puertas automáticas, encender luces, pedir ayuda y desplazarse con total precisión.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-amber-300 font-bold text-sm mb-1">👁️ Voz y Seguimiento Ocular</p>
+                        <p class="text-slate-300 text-sm">Dictado por voz, navegación con la mirada y conmutadores adaptados de cabeza o mentón.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-sky-300 font-bold text-sm mb-1">🏠 Domótica y Sillas Inteligentes</p>
+                        <p class="text-slate-300 text-sm">Control del entorno por voz y sillas eléctricas con conducción asistida y elevación.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ilustración SVG Tecnología Asistiva -->
+            <div class="lg:col-span-4 flex justify-center">
+                <svg viewBox="0 0 280 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-64 sm:w-72 h-auto svg-float" aria-hidden="true">
+                    <rect x="12" y="12" width="256" height="216" rx="26" fill="#0A1222" stroke="#1E293B" stroke-width="2"/>
+                    <rect x="46" y="42" width="188" height="108" rx="16" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+                    <path d="M84 96C100 72 132 72 148 96C132 120 100 120 84 96Z" stroke="#F8FAFC" stroke-width="3.5"/>
+                    <circle cx="116" cy="96" r="10" fill="#38BDF8"/>
+                    <circle cx="116" cy="96" r="4" fill="#070B14"/>
+                    <line x1="170" y1="84" x2="170" y2="108" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="184" y1="74" x2="184" y2="118" stroke="#34D399" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="198" y1="82" x2="198" y2="110" stroke="#FBBF24" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M104 176H176" stroke="#34D399" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="84" cy="176" r="6" fill="#38BDF8"/>
+                    <circle cx="196" cy="176" r="6" fill="#38BDF8"/>
+                </svg>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- SECCIÓN 5 (Índice 4): Salud, Rehabilitación y Vida Cotidiana        -->
+        <!-- =================================================================== -->
+        <section id="sec-salud" data-section-index="4" data-topic="salud" class="section-card rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-8 space-y-4">
+                <span class="px-3 py-1 rounded-full bg-sky-950 border border-sky-400/50 text-sky-300 font-bold text-xs uppercase tracking-wider">
+                    Sección 5 · Tecla 5 · Di "Salud" o "Rehabilitación"
+                </span>
+                <h2 class="section-title font-extrabold text-white">
+                    Salud, Rehabilitación Física y Bienestar Cotidiano
+                </h2>
+                <p class="readable-text text-slate-200">
+                    La fisioterapia especializada, la hidroterapia en piscinas templadas y la terapia ocupacional fortalecen la movilidad funcional, previenen contracturas y protegen la salud postural de quienes pasan largos periodos en sedestación.
+                </p>
+                <p class="readable-text text-slate-300">
+                    Contar con cojines antiescaras adecuados, realizar cambios posturales periódicos y entrenar en centros de rehabilitación con camillas hidráulicas y barras paralelas mejora notablemente la energía y calidad de vida diaria.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-emerald-300 font-bold text-sm mb-1">🩺 Fisioterapia e Hidroterapia</p>
+                        <p class="text-slate-300 text-sm">Ejercicios asistidos, fortalecimiento postural y terapia acuática sin impacto articular.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-amber-300 font-bold text-sm mb-1">🛡️ Ergonomía y Prevención</p>
+                        <p class="text-slate-300 text-sm">Cuidado postural en silla de ruedas, prevención de úlceras por presión y autonomía diaria.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ilustración SVG Salud y Rehabilitación -->
+            <div class="lg:col-span-4 flex justify-center">
+                <svg viewBox="0 0 280 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-64 sm:w-72 h-auto svg-float" aria-hidden="true">
+                    <rect x="12" y="12" width="256" height="216" rx="26" fill="#0A1222" stroke="#1E293B" stroke-width="2"/>
+                    <path d="M140 184C140 184 74 142 74 94C74 72 91 56 112 56C125 56 135 63 140 73C145 63 155 56 168 56C189 56 206 72 206 94C206 142 140 184 140 184Z" fill="#34D399" fill-opacity="0.14" stroke="#34D399" stroke-width="3.5"/>
+                    <path d="M88 112H114L126 88L142 134L156 102L166 112H192" stroke="#FBBF24" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+        </section>
+
+        <!-- =================================================================== -->
+        <!-- SECCIÓN 6 (Índice 5): Derechos, Normativas de Accesibilidad y Barras -->
+        <!-- =================================================================== -->
+        <section id="sec-derechos" data-section-index="5" data-topic="derechos" class="section-card rounded-3xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-8 space-y-4">
+                <span class="px-3 py-1 rounded-full bg-emerald-950 border border-emerald-400/50 text-emerald-300 font-bold text-xs uppercase tracking-wider">
+                    Sección 6 · Tecla 6 · Di "Derechos"
+                </span>
+                <h2 class="section-title font-extrabold text-white">
+                    Derechos, Normativas de Accesibilidad y Diseño Universal
+                </h2>
+                <p class="readable-text text-slate-200">
+                    La accesibilidad física es un derecho reconocido internacionalmente. Toda edificación pública y servicio abierto al público debe garantizar rampas con pendiente segura inferior al ocho por ciento, pasamanos a doble altura, barras de apoyo firmes en servicios higiénicos, puertas con ancho mínimo libre de noventa centímetros y transporte público adaptado.
+                </p>
+                <p class="readable-text text-slate-300">
+                    Conocer estas normas empodera a las personas con discapacidad física para exigir entornos dignos, educación inclusiva y oportunidades laborales en igualdad de condiciones.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-sky-300 font-bold text-sm mb-1">📐 Medidas Normativas Clave</p>
+                        <p class="text-slate-300 text-sm">Pendiente máxima 8%, pasamanos dobles, barras de apoyo laterales y giro libre de 150 cm.</p>
+                    </div>
+                    <div class="rounded-2xl bg-slate-950/90 border border-slate-700 p-4">
+                        <p class="text-amber-300 font-bold text-sm mb-1">⚖️ Participación y Empleo</p>
+                        <p class="text-slate-300 text-sm">Derecho a ajustes razonables, teletrabajo accesible y movilidad urbana sin discriminación.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ilustración SVG Derechos y Diseño Universal -->
+            <div class="lg:col-span-4 flex justify-center">
+                <svg viewBox="0 0 280 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-64 sm:w-72 h-auto svg-float" aria-hidden="true">
+                    <rect x="12" y="12" width="256" height="216" rx="26" fill="#0A1222" stroke="#1E293B" stroke-width="2"/>
+                    <rect x="134" y="48" width="94" height="132" rx="12" fill="#0F172A" stroke="#38BDF8" stroke-width="3"/>
+                    <rect x="154" y="70" width="20" height="20" rx="4" fill="#38BDF8" fill-opacity="0.4"/>
+                    <rect x="188" y="70" width="20" height="20" rx="4" fill="#38BDF8" fill-opacity="0.4"/>
+                    <rect x="166" y="140" width="30" height="40" rx="4" fill="#FBBF24"/>
+                    <path d="M44 180H134" stroke="#F8FAFC" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M44 180L134 148" stroke="#34D399" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="82" cy="144" r="10" fill="#FBBF24"/>
+                </svg>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="relative z-10 border-t border-slate-800 py-6 px-4 sm:px-6 text-center text-slate-400 text-xs sm:text-sm">
+        <p>
+            VozMotora+ · Portal Inclusivo de Ubicación Accesible, Paradeporte y Autonomía · Control Tri-Modal: Voz + Teclado + Botones Grandes.
+        </p>
+    </footer>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =====================================================================
+            // 1. BASE DE DATOS DE LUGARES Y ENTORNOS ACCESIBLES (DIRECTORIO + MAPA)
+            // =====================================================================
+            const ACCESSIBLE_PLACES = [
+                {
+                    id: 'parques',
+                    category: 'parques',
+                    categoryLabel: 'Parques y Plazas',
+                    icon: '🌳',
+                    title: 'Parques y Plazas Inclusivas',
+                    shortSummary: 'Senderos planos pavimentados, baños adaptados PMR, juegos inclusivos y zonas de descanso con sombra.',
+                    fullDescription: 'Parques y plazas urbanas con senderos planos pavimentados sin desniveles, rampas continuas de acceso, baños adaptados PMR con barras laterales abatibles, juegos inclusivos accesibles en silla de ruedas y bancas con espacio libre lateral y sombra.',
+                    amenities: [
+                        'Rampas < 8%',
+                        'Barras de Apoyo',
+                        'Baño Adaptado PMR',
+                        'Estacionamiento Reservado',
+                        'Acceso Sin Escalones'
+                    ]
+                },
+                {
+                    id: 'playas',
+                    category: 'playas',
+                    categoryLabel: 'Turismo Costero',
+                    icon: '🏖️',
+                    title: 'Playas Accesibles y Turismo Costero',
+                    shortSummary: 'Pasarelas de madera hasta la orilla, sillas anfibias gratuitas, personal de apoyo y duchas adaptadas.',
+                    fullDescription: 'Playas inclusivas equipadas con pasarelas de madera o enrollables sobre la arena hasta la orilla, sillas anfibias flotantes gratuitas para entrar al mar, personal capacitado de apoyo, vestuarios amplios y duchas adaptadas con asiento y barras de sujeción.',
+                    amenities: [
+                        'Pasarela hasta el Mar',
+                        'Silla Anfibia Gratuita',
+                        'Barras en Duchas',
+                        'Baño Adaptado PMR',
+                        'Estacionamiento Reservado'
+                    ]
+                },
+                {
+                    id: 'locales',
+                    category: 'locales',
+                    categoryLabel: 'Comercio y Gastronomía',
+                    icon: '☕',
+                    title: 'Centros Comerciales, Cafés y Restaurantes Sin Barreras',
+                    shortSummary: 'Rampas reglamentarias menores al 8%, barras en sanitarios, mesas con altura libre y puertas automáticas.',
+                    fullDescription: 'Locales gastronómicos y centros comerciales con puertas automáticas corredizas, rampas con pendiente normativa menor al ocho por ciento, mesas con altura libre inferior para acercar la silla de ruedas cómodamente y sanitarios equipados con barras de apoyo horizontales y verticales.',
+                    amenities: [
+                        'Rampas < 8%',
+                        'Barras de Apoyo',
+                        'Mesas Altura Libre',
+                        'Puertas Automáticas',
+                        'Acceso Sin Escalones'
+                    ]
+                },
+                {
+                    id: 'transporte',
+                    category: 'transporte',
+                    categoryLabel: 'Movilidad Urbana',
+                    icon: '🚌',
+                    title: 'Transporte Público y Estaciones Adaptadas',
+                    shortSummary: 'Buses de piso bajo con rampa hidráulica, ascensores operativos, pisos podotáctiles y espacios con anclaje.',
+                    fullDescription: 'Sistemas de transporte integrado con buses de piso bajo y rampa hidráulica o abatible, estaciones con ascensores amplios operativos a nivel de calle, señalización accesible, pisos podotáctiles y zonas interiores reservadas con cinturón y anclaje de seguridad para silla de ruedas.',
+                    amenities: [
+                        'Rampa Hidráulica Bus',
+                        'Ascensores Operativos',
+                        'Barras y Anclajes',
+                        'Acceso Nivel Cero',
+                        'Asientos Preferentes'
+                    ]
+                },
+                {
+                    id: 'cultura',
+                    category: 'cultura',
+                    categoryLabel: 'Arte y Recreación',
+                    icon: '🏛️',
+                    title: 'Museos, Cines y Centros Culturales Inclusivos',
+                    shortSummary: 'Entradas a nivel cero, ascensores panorámicos, espacios preferentes sin obstáculos visuales y baños PMR.',
+                    fullDescription: 'Recintos culturales, teatros y salas de cine con ingreso a nivel cero sin escalones, ascensores panorámicos de cabina ancha, ubicaciones preferentes integradas con excelente visibilidad y baños adaptados con barras de apoyo y timbre de emergencia accesible.',
+                    amenities: [
+                        'Entrada Nivel Cero',
+                        'Ascensor Panorámico',
+                        'Barras de Apoyo',
+                        'Baño Adaptado PMR',
+                        'Ubicación Preferente'
+                    ]
+                },
+                {
+                    id: 'salud',
+                    category: 'salud',
+                    categoryLabel: 'Deporte y Terapia',
+                    icon: '🏊',
+                    title: 'Centros de Rehabilitación, Polideportivos y Piscinas Terapéuticas',
+                    shortSummary: 'Grúas hidráulicas de acceso a piscina, vestuarios accesibles y pistas deportivas adaptadas.',
+                    fullDescription: 'Centros deportivos y de rehabilitación física equipados con grúas hidráulicas para ingresar con seguridad a piscinas terapéuticas, vestuarios y duchas sin desniveles con barras perimetrales, camillas regulables en altura y canchas adaptadas para paradeporte.',
+                    amenities: [
+                        'Grúa Hidráulica Piscina',
+                        'Barras Perimetrales',
+                        'Vestuario Adaptado',
+                        'Rampas < 8%',
+                        'Estacionamiento Reservado'
+                    ]
+                }
+            ];
+
+            // =====================================================================
+            // 2. REFERENCIAS DOM Y ESTADO GLOBAL DEL SISTEMA TRI-MODAL
+            // =====================================================================
+            const synth = window.speechSynthesis || null;
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+            const sections = Array.from(document.querySelectorAll('[data-section-index]'));
+            const jumpButtons = Array.from(document.querySelectorAll('[data-jump-index]'));
+            const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+            const mapNodes = Array.from(document.querySelectorAll('.map-node'));
+
+            const btnRead = document.getElementById('btnRead');
+            const btnPause = document.getElementById('btnPause');
+            const btnContinue = document.getElementById('btnContinue');
+            const btnStop = document.getElementById('btnStop');
+            const btnPrev = document.getElementById('btnPrev');
+            const btnNext = document.getElementById('btnNext');
+            const btnRepeat = document.getElementById('btnRepeat');
+            const btnMic = document.getElementById('btnMic');
+            const btnReadSelectedPlace = document.getElementById('btnReadSelectedPlace');
+
+            const micDot = document.getElementById('micDot');
+            const micStatusLabel = document.getElementById('micStatusLabel');
+            const voiceDot = document.getElementById('voiceDot');
+            const voiceStatusLabel = document.getElementById('voiceStatusLabel');
+            const eqBars = document.getElementById('eqBars');
+            const liveFeedbackBadge = document.getElementById('liveFeedbackBadge');
+            const readingProgressFill = document.getElementById('readingProgressFill');
+            const readingProgressBar = document.getElementById('readingProgressBar');
+
+            const placesDirectoryGrid = document.getElementById('placesDirectoryGrid');
+            const detailCategoryBadge = document.getElementById('detailCategoryBadge');
+            const detailTitle = document.getElementById('detailTitle');
+            const detailDescription = document.getElementById('detailDescription');
+            const detailAmenities = document.getElementById('detailAmenities');
+
+            window.__currentUtterance = null;
+
+            let selectedVoice = null;
+            let currentSectionIndex = 0;
+            let isSpeaking = false;
+            let isPaused = false;
+            let narrationSessionId = 0;
+            let keepAliveTimer = null;
+            let speakDelayTimer = null;
+
+            let recognition = null;
+            let micDesiredOn = true;
+            let isMicListening = false;
+            let micRestartTimer = null;
+
+            let activeFilter = 'todos';
+            let selectedPlaceId = 'parques';
+
+            // =====================================================================
+            // 3. FEEDBACK VISUAL INMEDIATO (VOZ, TECLADO O BOTÓN)
+            // =====================================================================
+            function showFeedback(message) {
+                liveFeedbackBadge.textContent = message;
+            }
+
+            function updateStatusUI() {
+                if (isMicListening) {
+                    micDot.className = 'pulse-dot dot-mic-live';
+                    micStatusLabel.textContent = 'Micrófono: escuchando';
+                    btnMic.classList.add('tri-btn-mic-on');
+                } else {
+                    micDot.className = 'pulse-dot dot-standby';
+                    micStatusLabel.textContent = micDesiredOn ? 'Micrófono: en espera (M)' : 'Micrófono: apagado (M)';
+                    btnMic.classList.remove('tri-btn-mic-on');
+                }
+
+                if (isSpeaking && !isPaused) {
+                    voiceDot.className = 'pulse-dot dot-voice-live';
+                    eqBars.classList.add('eq-active');
+                    voiceStatusLabel.textContent = `Leyendo sección ${currentSectionIndex + 1} de ${sections.length}`;
+                } else if (isPaused) {
+                    voiceDot.className = 'pulse-dot dot-standby';
+                    eqBars.classList.remove('eq-active');
+                    voiceStatusLabel.textContent = `Pausado (sección ${currentSectionIndex + 1} de ${sections.length})`;
+                } else {
+                    voiceDot.className = 'pulse-dot dot-standby';
+                    eqBars.classList.remove('eq-active');
+                    voiceStatusLabel.textContent = 'Lector: listo';
+                }
+
+                jumpButtons.forEach((btn, idx) => {
+                    btn.classList.toggle('tri-btn-active-pill', idx === currentSectionIndex && (isSpeaking || isPaused));
+                });
+            }
+
+            function highlightSection(index, shouldScroll = true) {
+                sections.forEach((sec, idx) => {
+                    const active = idx === index;
+                    sec.classList.toggle('is-reading-now', active);
+                    if (active && shouldScroll) {
+                        sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                });
+
+                const pct = Math.round(((index + 1) / sections.length) * 100);
+                readingProgressFill.style.width = `${pct}%`;
+                readingProgressBar.setAttribute('aria-valuenow', String(pct));
+            }
+
+            function clearSectionHighlights() {
+                sections.forEach((sec) => sec.classList.remove('is-reading-now'));
+                jumpButtons.forEach((btn) => btn.classList.remove('tri-btn-active-pill'));
+            }
+
+            // =====================================================================
+            // 4. DIRECTORIO Y MAPA ESQUEMÁTICO INTERACTIVO DE LUGARES ACCESIBLES
+            // =====================================================================
+            function selectPlace(placeId, autoSpeak = false) {
+                const place = ACCESSIBLE_PLACES.find((p) => p.id === placeId) || ACCESSIBLE_PLACES[0];
+                selectedPlaceId = place.id;
+
+                detailCategoryBadge.textContent = `${place.icon} ${place.categoryLabel}`;
+                detailTitle.textContent = place.title;
+                detailDescription.textContent = place.fullDescription;
+
+                detailAmenities.innerHTML = place.amenities
+                    .map((item) => `<span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-500/40 text-emerald-200 text-xs font-bold">✅ ${item}</span>`)
+                    .join('');
+
+                renderPlacesDirectory();
+
+                if (autoSpeak) {
+                    const textToRead = `${place.title}. ${place.fullDescription} Infraestructura verificada: ${place.amenities.join(', ')}.`;
+                    speakCustomText(textToRead, `Leyendo ubicación: ${place.title}`);
+                }
+            }
+
+            function renderPlacesDirectory() {
+                const filtered = activeFilter === 'todos'
+                    ? ACCESSIBLE_PLACES
+                    : ACCESSIBLE_PLACES.filter((p) => p.category === activeFilter);
+
+                placesDirectoryGrid.innerHTML = '';
+
+                filtered.forEach((place) => {
+                    const isSelected = place.id === selectedPlaceId;
+                    const card = document.createElement('article');
+                    card.className = `place-card rounded-2xl p-5 flex flex-col justify-between gap-4 ${isSelected ? 'is-selected-place' : ''}`;
+
+                    card.innerHTML = `
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-2xl" aria-hidden="true">${place.icon}</span>
+                                <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-sky-300 text-xs font-bold">${place.categoryLabel}</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-white">${place.title}</h3>
+                            <p class="text-sm text-slate-300 leading-relaxed">${place.shortSummary}</p>
+                            <div class="flex flex-wrap gap-1.5 pt-1">
+                                ${place.amenities.slice(0, 3).map((a) => `<span class="px-2 py-0.5 rounded-md bg-emerald-950/80 border border-emerald-500/30 text-emerald-200 text-xs font-semibold">✓ ${a}</span>`).join('')}
+                            </div>
+                        </div>
+                        <button type="button" class="tri-btn w-full text-sm place-read-btn" data-place-id="${place.id}">
+                            <span>🔊 Ubicar y Leer Ficha</span>
+                        </button>
+                    `;
+
+                    const readBtn = card.querySelector('.place-read-btn');
+                    readBtn.addEventListener('click', () => {
+                        selectPlace(place.id, true);
+                    });
+
+                    placesDirectoryGrid.appendChild(card);
+                });
+            }
+
+            function setPlacesFilter(filterKey, announce = false) {
+                activeFilter = filterKey;
+                filterButtons.forEach((btn) => {
+                    btn.classList.toggle('tri-btn-active-pill', btn.dataset.filter === filterKey);
+                });
+
+                const matching = filterKey === 'todos'
+                    ? ACCESSIBLE_PLACES
+                    : ACCESSIBLE_PLACES.filter((p) => p.category === filterKey);
+
+                if (matching.length > 0 && !matching.some((p) => p.id === selectedPlaceId)) {
+                    selectPlace(matching[0].id, false);
+                } else {
+                    renderPlacesDirectory();
+                }
+
+                if (announce && matching.length > 0) {
+                    selectPlace(matching[0].id, true);
+                }
+            }
+
+            // =====================================================================
+            // 5. MOTOR DE SÍNTESIS DE VOZ ROBUSTO (CHUNKING + KEEP-ALIVE CHROMIUM)
+            // =====================================================================
+            function getBestSpanishVoice() {
+                if (!synth) return null;
+                const voices = synth.getVoices();
+                if (!voices || voices.length === 0) return null;
+
+                const preferred = ['es-pe', 'es-mx', 'es-es', 'es-419', 'es'];
+                for (const prefix of preferred) {
+                    const natural = voices.find((v) =>
+                        v.lang &&
+                        v.lang.toLowerCase().startsWith(prefix) &&
+                        /natural|google|microsoft|sabina|helena|pablo|elena|camila|alonso/i.test(v.name)
+                    );
+                    if (natural) {
+                        selectedVoice = natural;
+                        return selectedVoice;
+                    }
+                    const standard = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(prefix));
+                    if (standard) {
+                        selectedVoice = standard;
+                        return selectedVoice;
+                    }
+                }
+                selectedVoice = voices.find((v) => v.default) || voices[0];
+                return selectedVoice;
+            }
+
+            if (synth) {
+                getBestSpanishVoice();
+                if (typeof synth.onvoiceschanged !== 'undefined') {
+                    synth.onvoiceschanged = () => getBestSpanishVoice();
+                }
+            }
+
+            function clearKeepAlive() {
+                if (keepAliveTimer !== null) {
+                    clearInterval(keepAliveTimer);
+                    keepAliveTimer = null;
+                }
+            }
+
+            function startKeepAlive(sessionId) {
+                clearKeepAlive();
+                keepAliveTimer = setInterval(() => {
+                    if (sessionId !== narrationSessionId || !synth) {
+                        clearKeepAlive();
+                        return;
+                    }
+                    try {
+                        if (synth.speaking && !synth.paused && !isPaused) {
+                            synth.pause();
+                            synth.resume();
+                        }
+                    } catch (_) {}
+                }, 9500);
+            }
+
+            function stopSpeechEngine(incrementSession = true) {
+                if (incrementSession) {
+                    narrationSessionId += 1;
+                }
+                if (speakDelayTimer !== null) {
+                    clearTimeout(speakDelayTimer);
+                    speakDelayTimer = null;
+                }
+                clearKeepAlive();
+                if (synth) {
+                    try {
+                        synth.cancel();
+                    } catch (_) {}
+                }
+            }
+
+            function splitIntoSentences(text) {
+                const cleaned = text.replace(/\s+/g, ' ').trim();
+                if (!cleaned) return [];
+                const parts = cleaned.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g);
+                return parts ? parts.map((s) => s.trim()).filter(Boolean) : [cleaned];
+            }
+
+            function extractSectionSentences(sectionEl) {
+                const sentences = [];
+                const heading = sectionEl.querySelector('h1, h2');
+                if (heading) {
+                    sentences.push(...splitIntoSentences(heading.textContent));
+                }
+
+                // Si es la sección de lugares, incluir también la ficha activa
+                if (sectionEl.id === 'sec-lugares') {
+                    const introP = sectionEl.querySelector('p.readable-text');
+                    if (introP) sentences.push(...splitIntoSentences(introP.textContent));
+                    const activePlace = ACCESSIBLE_PLACES.find((p) => p.id === selectedPlaceId) || ACCESSIBLE_PLACES[0];
+                    sentences.push(...splitIntoSentences(`Ubicación destacada: ${activePlace.title}. ${activePlace.fullDescription}`));
+                    return sentences;
+                }
+
+                const paragraphs = sectionEl.querySelectorAll('p');
+                paragraphs.forEach((p) => {
+                    if (p.closest('.uppercase')) return;
+                    sentences.push(...splitIntoSentences(p.textContent));
+                });
+
+                return sentences;
+            }
+
+            function speakSentenceList(sentences, sessionId, onStartCallback) {
+                return new Promise((resolve) => {
+                    if (!synth || sessionId !== narrationSessionId || sentences.length === 0) {
+                        resolve(false);
+                        return;
+                    }
+
+                    let idx = 0;
+
+                    function nextSentence() {
+                        if (sessionId !== narrationSessionId) {
+                            clearKeepAlive();
+                            resolve(false);
+                            return;
+                        }
+                        if (idx >= sentences.length) {
+                            clearKeepAlive();
+                            resolve(true);
+                            return;
+                        }
+
+                        const voice = getBestSpanishVoice();
+                        const utter = new SpeechSynthesisUtterance(sentences[idx]);
+                        window.__currentUtterance = utter;
+
+                        if (voice) {
+                            utter.voice = voice;
+                            utter.lang = voice.lang || 'es-ES';
+                        } else {
+                            utter.lang = 'es-ES';
+                        }
+
+                        utter.rate = 0.98;
+                        utter.pitch = 1.0;
+                        utter.volume = 1.0;
+
+                        let settled = false;
+                        const settle = (ok) => {
+                            if (settled) return;
+                            settled = true;
+                            if (ok) {
+                                idx += 1;
+                                nextSentence();
+                            } else {
+                                clearKeepAlive();
+                                resolve(false);
+                            }
+                        };
+
+                        utter.onstart = () => {
+                            if (sessionId !== narrationSessionId) return;
+                            isSpeaking = true;
+                            isPaused = false;
+                            startKeepAlive(sessionId);
+                            if (idx === 0 && typeof onStartCallback === 'function') {
+                                onStartCallback();
+                            }
+                            updateStatusUI();
+                        };
+
+                        utter.onend = () => settle(true);
+
+                        utter.onerror = (e) => {
+                            const err = e && e.error ? String(e.error) : '';
+                            if (err === 'interrupted' || err === 'canceled' || err === 'not-allowed') {
+                                settle(false);
+                                return;
+                            }
+                            settle(true);
+                        };
+
+                        try {
+                            if (synth.paused) synth.resume();
+                            synth.speak(utter);
+                        } catch (_) {
+                            settle(false);
+                        }
+                    }
+
+                    nextSentence();
+                });
+            }
+
+            function speakCustomText(text, feedbackText) {
+                if (!synth) return;
+                stopSpeechEngine(true);
+                const mySession = narrationSessionId;
+                isSpeaking = true;
+                isPaused = false;
+                if (feedbackText) showFeedback(feedbackText);
+                updateStatusUI();
+
+                const chunks = splitIntoSentences(text);
+                speakDelayTimer = setTimeout(async () => {
+                    if (mySession !== narrationSessionId) return;
+                    await speakSentenceList(chunks, mySession);
+                    if (mySession === narrationSessionId) {
+                        isSpeaking = false;
+                        isPaused = false;
+                        updateStatusUI();
+                    }
+                }, 60);
+            }
+
+            function startReadingFrom(index = 0, sourceLabel = 'Lectura iniciada') {
+                if (!synth || sections.length === 0) return;
+
+                stopSpeechEngine(true);
+                const mySession = narrationSessionId;
+
+                currentSectionIndex = Math.max(0, Math.min(index, sections.length - 1));
+                isSpeaking = true;
+                isPaused = false;
+                showFeedback(sourceLabel);
+                updateStatusUI();
+
+                speakDelayTimer = setTimeout(async () => {
+                    if (mySession !== narrationSessionId) return;
+
+                    for (let i = currentSectionIndex; i < sections.length; i += 1) {
+                        if (mySession !== narrationSessionId) return;
+                        currentSectionIndex = i;
+                        const sentences = extractSectionSentences(sections[i]);
+
+                        const finished = await speakSentenceList(sentences, mySession, () => {
+                            highlightSection(i, true);
+                        });
+
+                        if (!finished || mySession !== narrationSessionId) {
+                            return;
+                        }
+                    }
+
+                    if (mySession === narrationSessionId) {
+                        isSpeaking = false;
+                        isPaused = false;
+                        currentSectionIndex = 0;
+                        clearSectionHighlights();
+                        readingProgressFill.style.width = '0%';
+                        readingProgressBar.setAttribute('aria-valuenow', '0');
+                        showFeedback('Lectura completada');
+                        updateStatusUI();
+                    }
+                }, 60);
+            }
+
+            function pauseReading(sourceLabel = 'Lectura pausada') {
+                if (!synth) return;
+                if (synth.speaking && !synth.paused) {
+                    try {
+                        synth.pause();
+                    } catch (_) {}
+                }
+                isPaused = true;
+                isSpeaking = false;
+                clearKeepAlive();
+                showFeedback(sourceLabel);
+                updateStatusUI();
+            }
+
+            function continueReading(sourceLabel = 'Continuando lectura') {
+                if (!synth) return;
+                if (isPaused && synth.paused) {
+                    try {
+                        synth.resume();
+                        isPaused = false;
+                        isSpeaking = true;
+                        startKeepAlive(narrationSessionId);
+                        showFeedback(sourceLabel);
+                        updateStatusUI();
+                        return;
+                    } catch (_) {}
+                }
+                isPaused = false;
+                startReadingFrom(currentSectionIndex, sourceLabel);
+            }
+
+            function stopReading(sourceLabel = 'Lectura detenida') {
+                stopSpeechEngine(true);
+                isSpeaking = false;
+                isPaused = false;
+                currentSectionIndex = 0;
+                clearSectionHighlights();
+                readingProgressFill.style.width = '0%';
+                readingProgressBar.setAttribute('aria-valuenow', '0');
+                showFeedback(sourceLabel);
+                updateStatusUI();
+            }
+
+            function nextSection(sourceLabel = 'Siguiente sección') {
+                const nextIdx = (currentSectionIndex + 1) % sections.length;
+                startReadingFrom(nextIdx, sourceLabel);
+            }
+
+            function prevSection(sourceLabel = 'Sección anterior') {
+                const prevIdx = (currentSectionIndex - 1 + sections.length) % sections.length;
+                startReadingFrom(prevIdx, sourceLabel);
+            }
+
+            function repeatSection(sourceLabel = 'Repitiendo sección') {
+                startReadingFrom(currentSectionIndex, sourceLabel);
+            }
+
+            // =====================================================================
+            // 6. RECONOCIMIENTO DE VOZ CONTINUO EN ESPAÑOL CON REINICIO AUTOMÁTICO
+            // =====================================================================
+            function scheduleMicRestart(delay = 240) {
+                if (micRestartTimer !== null) {
+                    clearTimeout(micRestartTimer);
+                    micRestartTimer = null;
+                }
+                if (!micDesiredOn || !recognition || isMicListening) return;
+
+                micRestartTimer = setTimeout(() => {
+                    micRestartTimer = null;
+                    if (!micDesiredOn || !recognition || isMicListening) return;
+                    try {
+                        recognition.start();
+                    } catch (_) {}
+                }, delay);
+            }
+
+            function handleVoiceTranscript(rawTranscript) {
+                const clean = rawTranscript
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/[^a-z0-9\s]/g, ' ')
+                    .trim();
+
+                if (!clean) return;
+
+                // Comandos de control de reproducción
+                if (/\b(parar|para|detente|detener|alto)\b/.test(clean)) {
+                    stopReading(`Voz: "${rawTranscript.trim()}" → Parar`);
+                    return;
+                }
+                if (/\b(pausar|pausa|espera)\b/.test(clean)) {
+                    pauseReading(`Voz: "${rawTranscript.trim()}" → Pausar`);
+                    return;
+                }
+                if (/\b(continuar|continua|sigue)\b/.test(clean)) {
+                    continueReading(`Voz: "${rawTranscript.trim()}" → Continuar`);
+                    return;
+                }
+                if (/\b(siguiente|avanza)\b/.test(clean)) {
+                    nextSection(`Voz: "${rawTranscript.trim()}" → Siguiente`);
+                    return;
+                }
+                if (/\b(anterior|atras)\b/.test(clean)) {
+                    prevSection(`Voz: "${rawTranscript.trim()}" → Anterior`);
+                    return;
+                }
+                if (/\b(repite|repetir)\b/.test(clean)) {
+                    repeatSection(`Voz: "${rawTranscript.trim()}" → Repetir`);
+                    return;
+                }
+
+                // Sub-ubicaciones específicas dentro de Lugares Accesibles
+                if (/\b(playa|playas|mar|anfibia)\b/.test(clean)) {
+                    highlightSection(1, true);
+                    setPlacesFilter('playas', true);
+                    return;
+                }
+                if (/\b(parque|parques|plaza|plazas)\b/.test(clean)) {
+                    highlightSection(1, true);
+                    setPlacesFilter('parques', true);
+                    return;
+                }
+                if (/\b(cafe|cafes|restaurante|restaurantes|comercial|locales)\b/.test(clean)) {
+                    highlightSection(1, true);
+                    setPlacesFilter('locales', true);
+                    return;
+                }
+                if (/\b(transporte|bus|buses|estacion|estaciones|metro)\b/.test(clean)) {
+                    highlightSection(1, true);
+                    setPlacesFilter('transporte', true);
+                    return;
+                }
+                if (/\b(museo|museos|cine|cines|cultura)\b/.test(clean)) {
+                    highlightSection(1, true);
+                    setPlacesFilter('cultura', true);
+                    return;
+                }
+                if (/\b(piscina|piscinas|terapeutica|polideportivo)\b/.test(clean)) {
+                    highlightSection(1, true);
+                    setPlacesFilter('salud', true);
+                    return;
+                }
+
+                // Saltos directos a las 6 secciones principales
+                if (/\b(inicio|portada|bienvenida)\b/.test(clean)) {
+                    startReadingFrom(0, `Voz: "${rawTranscript.trim()}" → Sección 1: Inicio`);
+                    return;
+                }
+                if (/\b(lugares|lugar|ubicaciones|ubicacion|mapa|donde)\b/.test(clean)) {
+                    startReadingFrom(1, `Voz: "${rawTranscript.trim()}" → Sección 2: Lugares Accesibles`);
+                    return;
+                }
+                if (/\b(deporte|deportes|paradeporte|boccia|handbike)\b/.test(clean)) {
+                    startReadingFrom(2, `Voz: "${rawTranscript.trim()}" → Sección 3: Paradeporte`);
+                    return;
+                }
+                if (/\b(tecnologia|tecnologias|ocular|domotica)\b/.test(clean)) {
+                    startReadingFrom(3, `Voz: "${rawTranscript.trim()}" → Sección 4: Tecnología`);
+                    return;
+                }
+                if (/\b(salud|rehabilitacion|fisioterapia)\b/.test(clean)) {
+                    startReadingFrom(4, `Voz: "${rawTranscript.trim()}" → Sección 5: Salud`);
+                    return;
+                }
+                if (/\b(derechos|normativa|normativas|rampas|barras)\b/.test(clean)) {
+                    startReadingFrom(5, `Voz: "${rawTranscript.trim()}" → Sección 6: Derechos`);
+                    return;
+                }
+
+                // Comando general Leer
+                if (/\b(leer|leelo|empieza|inicia)\b/.test(clean)) {
+                    if (isPaused) {
+                        continueReading(`Voz: "${rawTranscript.trim()}" → Continuar`);
+                    } else {
+                        startReadingFrom(currentSectionIndex, `Voz: "${rawTranscript.trim()}" → Leer`);
+                    }
+                    return;
+                }
+
+                showFeedback(`Escuchado: "${rawTranscript.trim()}"`);
+            }
+
+            function initSpeechRecognition() {
+                if (!SpeechRecognition) {
+                    micStatusLabel.textContent = 'Micrófono: no soportado en este navegador';
+                    return;
+                }
+
+                recognition = new SpeechRecognition();
+                recognition.lang = 'es-ES';
+                recognition.continuous = true;
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+
+                recognition.onstart = () => {
+                    isMicListening = true;
+                    updateStatusUI();
+                };
+
+                recognition.onresult = (event) => {
+                    for (let i = event.resultIndex; i < event.results.length; i += 1) {
+                        if (event.results[i].isFinal) {
+                            handleVoiceTranscript(event.results[i][0].transcript);
+                        }
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    isMicListening = false;
+                    const err = event && event.error ? String(event.error) : '';
+                    if (err === 'not-allowed' || err === 'service-not-allowed') {
+                        micDesiredOn = false;
+                        micStatusLabel.textContent = 'Micrófono: pulsa M o botón para permitir';
+                        updateStatusUI();
+                        return;
+                    }
+                    updateStatusUI();
+                    scheduleMicRestart(err === 'no-speech' ? 200 : 500);
+                };
+
+                recognition.onend = () => {
+                    isMicListening = false;
+                    updateStatusUI();
+                    if (micDesiredOn) {
+                        scheduleMicRestart(220);
+                    }
+                };
+
+                scheduleMicRestart(120);
+            }
+
+            function restartOrActivateMic(sourceLabel = 'Micrófono reiniciado') {
+                if (!SpeechRecognition) {
+                    showFeedback('Reconocimiento de voz no disponible; usa teclado o botones');
+                    return;
+                }
+                micDesiredOn = true;
+                showFeedback(sourceLabel);
+                if (isMicListening && recognition) {
+                    try {
+                        recognition.stop();
+                    } catch (_) {}
+                } else {
+                    scheduleMicRestart(60);
+                }
+                updateStatusUI();
+            }
+
+            // =====================================================================
+            // 7. EVENTOS DE BOTONES GRANDES, MAPA SVG Y ATAJOS DE TECLADO SIMPLES
+            // =====================================================================
+            btnRead.addEventListener('click', () => startReadingFrom(currentSectionIndex, 'Botón: Leer'));
+            btnPause.addEventListener('click', () => pauseReading('Botón: Pausar'));
+            btnContinue.addEventListener('click', () => continueReading('Botón: Continuar'));
+            btnStop.addEventListener('click', () => stopReading('Botón: Parar'));
+            btnPrev.addEventListener('click', () => prevSection('Botón: Sección Anterior'));
+            btnNext.addEventListener('click', () => nextSection('Botón: Sección Siguiente'));
+            btnRepeat.addEventListener('click', () => repeatSection('Botón: Repetir Sección'));
+            btnMic.addEventListener('click', () => restartOrActivateMic('Botón: Micrófono activo'));
+
+            btnReadSelectedPlace.addEventListener('click', () => {
+                selectPlace(selectedPlaceId, true);
+            });
+
+            jumpButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.jumpIndex || 0);
+                    startReadingFrom(idx, `Sección ${idx + 1} seleccionada`);
+                });
+            });
+
+            filterButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    setPlacesFilter(btn.dataset.filter || 'todos', false);
+                    showFeedback(`Filtro de lugares: ${btn.textContent.trim()}`);
+                });
+            });
+
+            mapNodes.forEach((node) => {
+                const activateNode = () => {
+                    const placeId = node.dataset.placeId;
+                    setPlacesFilter('todos', false);
+                    selectPlace(placeId, true);
+                };
+                node.addEventListener('click', activateNode);
+                node.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        activateNode();
+                    }
+                });
+            });
+
+            // Atajos de teclado de una sola pulsación (sin modificadores)
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.altKey || e.metaKey) return;
+                const tag = document.activeElement ? document.activeElement.tagName : '';
+                if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+                const key = e.key.toLowerCase();
+
+                if (key === 'l') {
+                    e.preventDefault();
+                    startReadingFrom(currentSectionIndex, 'Tecla L: Leer');
+                } else if (key === 'p') {
+                    e.preventDefault();
+                    pauseReading('Tecla P: Pausar');
+                } else if (key === 'c') {
+                    e.preventDefault();
+                    continueReading('Tecla C: Continuar');
+                } else if (key === 's' || e.key === 'Escape') {
+                    e.preventDefault();
+                    stopReading('Tecla S / Esc: Parar');
+                } else if (e.key === 'ArrowRight' || key === 'n') {
+                    e.preventDefault();
+                    nextSection('Tecla Siguiente');
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    prevSection('Tecla Anterior');
+                } else if (key === 'r') {
+                    e.preventDefault();
+                    repeatSection('Tecla R: Repetir');
+                } else if (key === 'm' || (e.key === ' ' && tag !== 'BUTTON' && !e.target.classList.contains('map-node'))) {
+                    e.preventDefault();
+                    restartOrActivateMic('Tecla M / Espacio: Micrófono activo');
+                } else if (/^[1-6]$/.test(key)) {
+                    e.preventDefault();
+                    const idx = Number(key) - 1;
+                    startReadingFrom(idx, `Tecla ${key}: Ir a Sección ${key}`);
+                }
+            });
+
+            // =====================================================================
+            // 8. INICIALIZACIÓN INTEGRAL
+            // =====================================================================
+            function boot() {
+                selectPlace('parques', false);
+                initSpeechRecognition();
+                updateStatusUI();
+
+                // Desbloqueo silencioso en primer gesto si el navegador requiere interacción
+                const unlockOnce = () => {
+                    getBestSpanishVoice();
+                    if (micDesiredOn && !isMicListening) {
+                        scheduleMicRestart(80);
+                    }
+                    document.removeEventListener('pointerdown', unlockOnce);
+                    document.removeEventListener('keydown', unlockOnce);
+                };
+                document.addEventListener('pointerdown', unlockOnce, { passive: true });
+                document.addEventListener('keydown', unlockOnce, { passive: true });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', boot);
+            } else {
+                boot();
+            }
+        })();
+    </script>
+</body>
+</html>
