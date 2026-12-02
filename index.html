@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luna — Conversación Natural, Rampas en Satipo, Cómo Llegar y Subir/Bajar</title>
+  <title>VozMotora+ — Luna, Voz, Pestaneos, Mirada y Mapa</title>
 
   <!-- Mapa interactivo con Leaflet -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -80,12 +80,18 @@
     }
 
     header {
-      max-width: 1340px;
+      max-width: 1380px;
       margin: 22px auto 16px;
       background: var(--panel);
       border: 2px solid var(--borde);
       border-radius: 20px;
       padding: clamp(14px, 2.5vw, 22px);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .marca-header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -93,48 +99,122 @@
       gap: 14px;
     }
 
-    header h1 {
-      margin: 0;
-      color: var(--celeste);
-      font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+    .identidad-marca {
+      display: flex;
+      align-items: center;
+      gap: 14px;
     }
 
-    header p {
-      margin: 6px 0 0;
+    .logo-silla {
+      width: 56px;
+      height: 56px;
+      min-width: 56px;
+      border-radius: 16px;
+      background: #081a2b;
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .identidad-marca h1 {
+      margin: 0;
+      color: var(--texto);
+      font-size: clamp(1.45rem, 2.8vw, 1.9rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .identidad-marca h1 span {
+      color: var(--celeste);
+    }
+
+    .identidad-marca p {
+      margin: 3px 0 0;
       color: #cbd5e1;
       font-size: clamp(0.88rem, 1.4vw, 0.98rem);
     }
 
-    .interruptores {
+    .barra-comandos-rapidos {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      width: 100%;
+      gap: 8px;
+      align-items: center;
     }
 
-    @media (min-width: 900px) {
-      .interruptores { width: auto; }
-    }
-
-    .btn-control {
+    .btn-cmd {
       position: relative;
-      flex: 1 1 auto;
-      min-height: 44px;
-      background: var(--tarjeta);
-      color: var(--texto);
-      border: 2px solid var(--verde);
-      border-radius: 14px;
-      padding: 10px 14px;
-      font-size: 0.92rem;
-      font-weight: 700;
+      min-height: 40px;
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.88rem;
+      font-weight: 800;
       cursor: pointer;
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      background: #172238;
+      color: var(--texto);
       overflow: hidden;
       touch-action: manipulation;
     }
 
-    .btn-control.apagado {
+    .btn-cmd.activar-voz {
+      background: #0d2e29;
+      color: #86efac;
+      border-color: #22c55e;
+    }
+
+    .btn-cmd.leer {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+
+    .btn-cmd.pausa {
+      color: #facc15;
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
+    .btn-cmd.continua {
+      color: #6ee7b7;
+      border-color: rgba(110, 231, 183, 0.45);
+    }
+
+    .btn-cmd.para {
+      color: #fda4af;
+      border-color: rgba(253, 164, 175, 0.45);
+    }
+
+    .btn-cmd.repetir {
+      color: #e9d5ff;
+      border-color: rgba(233, 213, 255, 0.45);
+    }
+
+    .btn-cmd.camara-ojos {
+      background: #24193d;
+      color: #f3e8ff;
+      border-color: #a855f7;
+    }
+
+    .btn-cmd.pestaneos {
+      background: #2b2410;
+      color: #fef08a;
+      border-color: #eab308;
+    }
+
+    .btn-cmd.calibrar {
+      color: #fde68a;
+      border-color: rgba(253, 230, 138, 0.4);
+    }
+
+    .btn-cmd.mover-pag {
+      color: #bae6fd;
+      border-color: rgba(186, 230, 253, 0.4);
+    }
+
+    .btn-cmd.apagado {
+      opacity: 0.65;
       border-color: var(--rojo);
-      opacity: 0.82;
+      color: #fecaca;
     }
 
     .panel {
@@ -382,17 +462,6 @@
       gap: 8px;
     }
 
-    .btn-hablar-ahora {
-      background: #0c2742;
-      color: #7dd3fc;
-      border: 1.5px solid var(--celeste);
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-weight: 700;
-      cursor: pointer;
-      font-size: 0.86rem;
-    }
-
     .zona-pregunta {
       display: flex;
       gap: 10px;
@@ -411,40 +480,21 @@
       font-size: 1rem;
     }
 
-    .tres-botones {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    @media (max-width: 820px) {
-      .tres-botones { grid-template-columns: 1fr; }
-    }
-
     .boton-luna {
       position: relative;
-      min-height: 54px;
+      min-height: 48px;
       background: var(--tarjeta);
       color: var(--texto);
       border: 3px solid var(--celeste);
-      border-radius: 18px;
-      padding: 14px;
-      font-size: 1rem;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: 0.98rem;
       font-weight: 800;
       cursor: pointer;
       text-align: center;
       overflow: hidden;
       transition: transform 0.15s, border-color 0.2s;
       touch-action: manipulation;
-    }
-
-    .boton-luna small {
-      display: block;
-      margin-top: 5px;
-      font-weight: 500;
-      font-size: 0.84rem;
-      color: #cbd5e1;
     }
 
     .grid-apoyos {
@@ -480,7 +530,7 @@
     }
 
     .layout {
-      max-width: 1340px;
+      max-width: 1380px;
       margin: 0 auto 28px;
       display: grid;
       grid-template-columns: 1fr;
@@ -591,22 +641,73 @@
   <div class="guia-mirada-borde abajo" id="guia-abajo">👁️ Mira abajo para BAJAR</div>
 
   <header>
-    <div>
-      <h1>🌙 Luna — Conversación Natural, Rampas en Satipo, Cómo Llegar y Subir/Bajar</h1>
-      <p>Habla con Luna como con una persona, pídele rampas en Satipo o cualquier ciudad, pide cómo llegar y di "subir" o "bajar".</p>
+    <div class="marca-header">
+      <div class="identidad-marca">
+        <div class="logo-silla" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="36" height="36">
+            <circle cx="24" cy="10" r="4.5" fill="#fde68a" />
+            <path d="M22 15 L22 25 L31 25" stroke="#38bdf8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <path d="M22 20 L30 22" stroke="#fde68a" stroke-width="3.2" stroke-linecap="round" fill="none" />
+            <circle cx="21" cy="31" r="8.5" stroke="#22c55e" stroke-width="3.4" fill="none" />
+            <circle cx="21" cy="31" r="2" fill="#22c55e" />
+            <circle cx="33" cy="37" r="3" fill="#cbd5e1" />
+          </svg>
+        </div>
+        <div>
+          <h1>VozMotora<span>+</span></h1>
+          <p>Accesibilidad para discapacidad motora, visual y del habla</p>
+        </div>
+      </div>
+
+      <button class="btn-cmd objeto-mirada" id="toggle-luna" data-toggle="luna" onclick="alternarSistema('luna')">
+        🌙 Luna: ON
+        <span class="barra-fijacion"></span>
+      </button>
     </div>
 
-    <div class="interruptores">
-      <button class="btn-control objeto-mirada" id="toggle-luna" data-toggle="luna" onclick="alternarSistema('luna')">
-        🌙 Asistente Luna: ON
+    <div class="barra-comandos-rapidos" aria-label="Controles rápidos de VozMotora+">
+      <button type="button" class="btn-cmd activar-voz objeto-mirada" id="btn-activar-voz" data-accion="activar_voz" onclick="activarMicManual()">
+        Activar Voz
         <span class="barra-fijacion"></span>
       </button>
-      <button class="btn-control objeto-mirada" id="toggle-voz" data-toggle="voz" onclick="alternarSistema('voz')">
-        🎙️ Voz: ON
+      <button type="button" class="btn-cmd leer objeto-mirada" data-accion="leer_repetir" onclick="leerORepetir()">
+        Leer
         <span class="barra-fijacion"></span>
       </button>
-      <button class="btn-control objeto-mirada" id="toggle-camara" data-toggle="camara" onclick="alternarSistema('camara')">
-        📷 Cámara / Ojos / Cara: ON
+      <button type="button" class="btn-cmd pausa objeto-mirada" data-accion="pausar_voz" onclick="pausarVozLuna()">
+        Pausa
+        <span class="barra-fijacion"></span>
+      </button>
+      <button type="button" class="btn-cmd continua objeto-mirada" data-accion="continuar_voz" onclick="continuarVozLuna()">
+        Continua
+        <span class="barra-fijacion"></span>
+      </button>
+      <button type="button" class="btn-cmd para objeto-mirada" data-accion="parar_voz" onclick="pararVozLuna()">
+        Para
+        <span class="barra-fijacion"></span>
+      </button>
+      <button type="button" class="btn-cmd repetir objeto-mirada" data-accion="leer_repetir" onclick="leerORepetir()">
+        Repetir
+        <span class="barra-fijacion"></span>
+      </button>
+      <button type="button" class="btn-cmd camara-ojos objeto-mirada" id="toggle-camara" data-toggle="camara" onclick="alternarSistema('camara')">
+        Camara Ojos y Cara: ON
+        <span class="barra-fijacion"></span>
+      </button>
+      <button type="button" class="btn-cmd pestaneos objeto-mirada" id="toggle-pestaneos" data-toggle="pestaneos" onclick="alternarPestaneos()">
+        Pestaneos: ON (1=Sube / 2=Baja)
+        <span class="barra-fijacion"></span>
+      </button>
+      <button type="button" class="btn-cmd calibrar objeto-mirada" data-accion="calibrar_centro" onclick="calibrarCentroMirada()">
+        Calibrar Centro
+        <span class="barra-fijacion"></span>
+      </button>
+      <button type="button" class="btn-cmd mover-pag objeto-mirada" data-accion="bajar_pagina" onclick="desplazarPagina('bajar', true)">
+        Bajar Pagina
+        <span class="barra-fijacion"></span>
+      </button>
+      <button type="button" class="btn-cmd mover-pag objeto-mirada" data-accion="subir_pagina" onclick="desplazarPagina('subir', true)">
+        Subir Pagina
         <span class="barra-fijacion"></span>
       </button>
     </div>
@@ -690,7 +791,7 @@
 
         <div class="borrador-habla" id="borrador-voz">
           <span>🎙️ <strong>Escucha de voz:</strong> <span id="texto-escucha-vivo">Habla como persona: "Hola Luna", "Búscame rampas en Satipo", "¿Cómo llego?", "Subir" o "Bajar".</span></span>
-          <button type="button" class="btn-hablar-ahora" onclick="activarMicManual()">🎤 Activar / Escuchar ahora</button>
+          <span>👁️ <strong>Pestaneos:</strong> 1 = Sube / 2 = Baja</span>
         </div>
 
         <div class="zona-pregunta">
@@ -701,30 +802,11 @@
           </button>
         </div>
 
-        <!-- 3 BOTONES PRINCIPALES -->
-        <div class="tres-botones">
-          <button class="boton-luna objeto-mirada" data-accion="leer_repetir" onclick="leerORepetir()">
-            🔊 Luna: Leer / Repetir
-            <small>Repite lo que te dije en voz alta</small>
-            <span class="barra-fijacion"></span>
-          </button>
-          <button class="boton-luna objeto-mirada" data-accion="bajar_pagina" onclick="desplazarPagina('bajar', true)">
-            ⬇️ Bajar Página
-            <small>Di "bajar" o mira abajo</small>
-            <span class="barra-fijacion"></span>
-          </button>
-          <button class="boton-luna objeto-mirada" data-accion="subir_pagina" onclick="desplazarPagina('subir', true)">
-            ⬆️ Subir Página
-            <small>Di "subir" o mira arriba</small>
-            <span class="barra-fijacion"></span>
-          </button>
-        </div>
-
         <!-- APOYOS PARA DISTINTAS DISCAPACIDADES -->
         <div class="grid-apoyos">
           <div class="tarjeta-apoyo objeto-mirada activo" data-apoyo="integral" onclick="elegirApoyo('integral')">
             <strong>♿ Motora / Sin manos / Silla de ruedas</strong>
-            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">Mira arriba/abajo para mover, usa cabeza/ojos/pestañas o voz.</div>
+            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">1 pestañeo sube, 2 baja; mira arriba/abajo, usa cabeza/ojos o habla.</div>
             <div class="barra-fijacion"></div>
           </div>
           <div class="tarjeta-apoyo objeto-mirada" data-apoyo="habla_lenta" onclick="elegirApoyo('habla_lenta')">
@@ -761,14 +843,15 @@
   <div id="indicador-mirada"></div>
   <video id="video-rostro" autoplay playsinline muted></video>
 
-  <!-- MediaPipe Face Landmarker para rostro, cabeza y pestañas/parpadeo -->
+  <!-- MediaPipe Face Landmarker para rostro, cabeza y pestañas/parpadeo (1=Sube / 2=Baja) -->
   <script type="module">
     import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
     let faceLandmarker = null;
     let streamRostro = null;
-    let ojosCerradosDesde = 0;
-    let ultimoDisparoPestana = 0;
+    let estabaCerrado = false;
+    let conteoPestaneos = 0;
+    let timerConteoPestaneos = null;
     let ultimoGiroCabeza = 0;
 
     async function inicializarMediaPipeRostro() {
@@ -822,8 +905,9 @@
         const ahora = Date.now();
 
         if (nariz && ahora - ultimoGiroCabeza > 110) {
-          const xPantalla = (1 - nariz.x) * window.innerWidth;
-          const yPantalla = nariz.y * window.innerHeight;
+          const offsetCentro = window.__lunaOffsetCentro || { x: 0, y: 0 };
+          const xPantalla = (1 - nariz.x) * window.innerWidth + offsetCentro.x;
+          const yPantalla = nariz.y * window.innerHeight + offsetCentro.y;
           if (Math.abs(nariz.x - 0.5) > 0.05 || Math.abs(nariz.y - 0.5) > 0.05) {
             ultimoGiroCabeza = ahora;
             if (typeof window.__lunaProcesarPunto === "function") {
@@ -832,23 +916,25 @@
           }
         }
 
-        if (resultado.faceBlendshapes && resultado.faceBlendshapes.length > 0) {
+        if (window.__lunaPestaneosActivos && resultado.faceBlendshapes && resultado.faceBlendshapes.length > 0) {
           const cats = resultado.faceBlendshapes[0].categories;
           const blinkL = cats.find((c) => c.categoryName === "eyeBlinkLeft")?.score || 0;
           const blinkR = cats.find((c) => c.categoryName === "eyeBlinkRight")?.score || 0;
           const cerrados = blinkL > 0.62 && blinkR > 0.62;
 
-          if (cerrados) {
-            if (!ojosCerradosDesde) ojosCerradosDesde = ahora;
-            if (ahora - ojosCerradosDesde >= 450 && ahora - ultimoDisparoPestana > 1700) {
-              ultimoDisparoPestana = ahora;
-              ojosCerradosDesde = 0;
-              if (typeof window.__lunaAccionPestanas === "function") {
-                window.__lunaAccionPestanas();
+          if (cerrados && !estabaCerrado) {
+            estabaCerrado = true;
+            conteoPestaneos += 1;
+            clearTimeout(timerConteoPestaneos);
+            timerConteoPestaneos = setTimeout(() => {
+              const total = conteoPestaneos;
+              conteoPestaneos = 0;
+              if (typeof window.__lunaEjecutarPestaneos === "function") {
+                window.__lunaEjecutarPestaneos(total);
               }
-            }
-          } else {
-            ojosCerradosDesde = 0;
+            }, 650);
+          } else if (!cerrados) {
+            estabaCerrado = false;
           }
         }
       }
@@ -864,17 +950,21 @@
     });
   </script>
 
-  <!-- Lógica principal: conversación humana, rampas en Satipo, cómo llegar y subir/bajar -->
+  <!-- Lógica principal VozMotora+ y Luna -->
   <script>
     const estado = {
       luna: true,
       voz: true,
       camara: true,
+      pestaneos: true,
       apoyo: "integral",
       edad: "adultos"
     };
     window.__lunaEstadoCamara = true;
+    window.__lunaPestaneosActivos = true;
+    window.__lunaOffsetCentro = { x: 0, y: 0 };
 
+    let ultimoPuntoMirada = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     let ciudadActualNombre = "Satipo";
     let coordsUsuarioGPS = null;
     let lugaresActuales = [];
@@ -984,9 +1074,39 @@
       } catch (e) {}
     }
 
+    function pausarVozLuna() {
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.pause();
+          document.getElementById("avatar-luna").classList.remove("hablando");
+          agregarBurbujaLuna("Pausé mi voz. Toca o di 'Continua' cuando quieras que siga.");
+        } catch (e) {}
+      }
+    }
+
+    function continuarVozLuna() {
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.resume();
+          document.getElementById("avatar-luna").classList.add("hablando");
+          agregarBurbujaLuna("Continuo hablando contigo.");
+        } catch (e) {}
+      }
+    }
+
+    function pararVozLuna() {
+      if ("speechSynthesis" in window) {
+        try {
+          window.speechSynthesis.cancel();
+          document.getElementById("avatar-luna").classList.remove("hablando");
+          agregarBurbujaLuna("Detuve la voz. Dime o toca 'Leer' cuando quieras que te lea.");
+        } catch (e) {}
+      }
+    }
+
     function decirLuna(texto, hablarTexto = true, repetir = false) {
       if (!estado.luna) {
-        agregarBurbujaLuna("Ahorita estoy apagada. Si quieres que hablemos, toca o mira 'Asistente Luna: OFF'.");
+        agregarBurbujaLuna("Ahorita estoy apagada. Si quieres que hablemos, toca o mira 'Luna: OFF'.");
         document.getElementById("avatar-luna").classList.remove("hablando");
         return;
       }
@@ -1025,13 +1145,49 @@
       if (anunciar) {
         decirLuna(
           direccion === "bajar"
-            ? "¡Listo! Ya bajé un poco. Si quieres volver arriba, solo dime 'subir'."
-            : "¡Listo! Ya subí. Si quieres ver más abajo, dime 'bajar'.",
+            ? "¡Listo! Ya bajé la página. Si quieres volver arriba, dime 'subir' o haz 1 pestañeo."
+            : "¡Listo! Ya subí la página. Si quieres ver más abajo, dime 'bajar' o haz 2 pestañeos.",
           true,
           false
         );
       }
     }
+
+    function calibrarCentroMirada() {
+      const centroX = window.innerWidth / 2;
+      const centroY = window.innerHeight / 2;
+      window.__lunaOffsetCentro = {
+        x: centroX - ultimoPuntoMirada.x,
+        y: centroY - ultimoPuntoMirada.y
+      };
+      procesarMirada(centroX, centroY);
+      decirLuna("Listo, calibré el centro de tu mirada y tu rostro en la pantalla.", true, false);
+    }
+
+    function alternarPestaneos() {
+      estado.pestaneos = !estado.pestaneos;
+      window.__lunaPestaneosActivos = estado.pestaneos;
+      const btn = document.getElementById("toggle-pestaneos");
+      if (btn) {
+        btn.classList.toggle("apagado", !estado.pestaneos);
+      }
+      decirLuna(
+        estado.pestaneos
+          ? "Pestaneos activados: 1 pestañeo sube la página y 2 pestañeos bajan la página."
+          : "Pestaneos pausados.",
+        true,
+        false
+      );
+    }
+
+    window.__lunaEjecutarPestaneos = (cantidad) => {
+      if (!estado.pestaneos || !estado.camara) return;
+      if (cantidad === 1) {
+        desplazarPagina("subir", true);
+      } else if (cantidad >= 2) {
+        desplazarPagina("bajar", true);
+      }
+    };
 
     function comprobarMiradaArribaAbajo(y) {
       const alto = window.innerHeight || 1;
@@ -1059,7 +1215,7 @@
       });
 
       if (modo === "integral") {
-        decirLuna("Listo, ya ajusté todo para que uses voz, mirada, cabeza o pestañas sin enredos.");
+        decirLuna("Listo, ya ajusté todo para que uses voz, mirada, 1 o 2 pestañeos, cabeza o pestañas sin enredos.");
       } else if (modo === "habla_lenta") {
         decirLuna("Perfecto, voy a esperarte con más calma antes de contestar para que hables a tu ritmo.");
       } else if (modo === "visual") {
@@ -1375,7 +1531,6 @@
     function responderConversacion(raw) {
       const q = raw.toLowerCase().trim();
 
-      // Subir o bajar
       if (/\b(bajar|baja|abajo|mas abajo|más abajo|desplaza abajo)\b/.test(q)) {
         desplazarPagina("bajar", true);
         return true;
@@ -1385,13 +1540,11 @@
         return true;
       }
 
-      // Repetir
       if (/\b(repite|repetir|otra vez|no escuche|no escuché)\b/.test(q)) {
         leerORepetir();
         return true;
       }
 
-      // Pregunta de cómo llegar
       if (/\b(como llego|cómo llego|como llegar|cómo llegar|indicaciones|ruta|camino)\b/.test(q)) {
         const objetivo = lugaresActuales.find((l) => l.id === lugarSeleccionadoId) || lugaresActuales[0];
         if (objetivo) {
@@ -1402,7 +1555,6 @@
         return true;
       }
 
-      // Preguntas por rampas (incluyendo Satipo o cualquier lugar)
       if (/\b(rampa|rampas|donde esta|dónde está|donde hay|dónde hay|silla de ruedas|accesible|accesibilidad)\b/.test(q)) {
         const ciudadMencionada = /satipo/i.test(q) ? "Satipo" : extraerCiudadDeFrase(q);
         if (ciudadMencionada && ciudadMencionada.toLowerCase() !== ciudadActualNombre.toLowerCase() && ciudadMencionada.length >= 3) {
@@ -1420,13 +1572,11 @@
         return true;
       }
 
-      // Ubicación actual
       if (/\b(donde estoy|dónde estoy|mi ubicacion|mi ubicación)\b/.test(q)) {
         detectarUbicacionActual();
         return true;
       }
 
-      // Saludos y charla humana
       if (/\b(hola|buenos dias|buenas tardes|buenas noches|que tal|qué tal)\b/.test(q)) {
         decirLuna(
           "¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Cuéntame si quieres buscar rampas en Satipo, saber cómo llegar, o subir o bajar.",
@@ -1538,16 +1688,12 @@
 
     function actualizarBotonesEstado() {
       const bLuna = document.getElementById("toggle-luna");
-      const bVoz = document.getElementById("toggle-voz");
       const bCam = document.getElementById("toggle-camara");
 
-      bLuna.textContent = `🌙 Asistente Luna: ${estado.luna ? "ON" : "OFF"}`;
+      bLuna.textContent = `🌙 Luna: ${estado.luna ? "ON" : "OFF"}`;
       bLuna.classList.toggle("apagado", !estado.luna);
 
-      bVoz.textContent = `🎙️ Voz: ${estado.voz ? "ON" : "OFF"}`;
-      bVoz.classList.toggle("apagado", !estado.voz);
-
-      bCam.textContent = `📷 Cámara / Ojos / Cara: ${estado.camara ? "ON" : "OFF"}`;
+      bCam.textContent = `Camara Ojos y Cara: ${estado.camara ? "ON" : "OFF"}`;
       bCam.classList.toggle("apagado", !estado.camara);
     }
 
@@ -1557,7 +1703,7 @@
         webgazer
           .setGazeListener((data) => {
             if (!data || !estado.camara) return;
-            procesarMirada(data.x, data.y);
+            procesarMirada(data.x + window.__lunaOffsetCentro.x, data.y + window.__lunaOffsetCentro.y);
           })
           .begin();
         webgazer.showVideoPreview(true).showPredictionPoints(false);
@@ -1676,7 +1822,37 @@
       }
     }
 
+    function ejecutarAccionElemento(objetivo) {
+      if (!objetivo) return;
+      const toggle = objetivo.dataset.toggle;
+      const accion = objetivo.dataset.accion;
+      const idLugar = objetivo.dataset.lugar;
+      const ciudadNombre = objetivo.dataset.ciudadNombre;
+      const apoyo = objetivo.dataset.apoyo;
+      const edad = objetivo.dataset.edad;
+
+      if (toggle === "pestaneos") alternarPestaneos();
+      else if (toggle) alternarSistema(toggle);
+      else if (edad) cambiarEdad(edad);
+      else if (apoyo) elegirApoyo(apoyo);
+      else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre, true);
+      else if (idLugar) {
+        lugarEnfocadoId = idLugar;
+        seleccionarLugar(idLugar, true, true);
+      } else if (accion === "activar_voz") activarMicManual();
+      else if (accion === "pausar_voz") pausarVozLuna();
+      else if (accion === "continuar_voz") continuarVozLuna();
+      else if (accion === "parar_voz") pararVozLuna();
+      else if (accion === "calibrar_centro") calibrarCentroMirada();
+      else if (accion === "gps") detectarUbicacionActual();
+      else if (accion === "enviar_frase") enviarFraseActual();
+      else if (accion === "leer_repetir") leerORepetir();
+      else if (accion === "bajar_pagina") desplazarPagina("bajar", true);
+      else if (accion === "subir_pagina") desplazarPagina("subir", true);
+    }
+
     function procesarMirada(x, y) {
+      ultimoPuntoMirada = { x, y };
       const puntero = document.getElementById("indicador-mirada");
       puntero.style.display = "block";
       puntero.style.left = x + "px";
@@ -1709,26 +1885,9 @@
           if (barra) barra.style.width = pct + "%";
 
           if (pct >= 100) {
-            const toggle = elemFijado.dataset.toggle;
-            const accion = elemFijado.dataset.accion;
-            const idLugar = elemFijado.dataset.lugar;
-            const ciudadNombre = elemFijado.dataset.ciudadNombre;
-            const apoyo = elemFijado.dataset.apoyo;
-            const edad = elemFijado.dataset.edad;
+            const target = elemFijado;
             limpiarFijacion();
-
-            if (toggle) alternarSistema(toggle);
-            else if (edad) cambiarEdad(edad);
-            else if (apoyo) elegirApoyo(apoyo);
-            else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre, true);
-            else if (idLugar) {
-              lugarEnfocadoId = idLugar;
-              seleccionarLugar(idLugar, true, true);
-            } else if (accion === "gps") detectarUbicacionActual();
-            else if (accion === "enviar_frase") enviarFraseActual();
-            else if (accion === "leer_repetir") leerORepetir();
-            else if (accion === "bajar_pagina") desplazarPagina("bajar", true);
-            else if (accion === "subir_pagina") desplazarPagina("subir", true);
+            ejecutarAccionElemento(target);
           }
         }, 50);
       } else if (!objetivo) {
@@ -1746,31 +1905,6 @@
       }
       elemFijado = null;
     }
-
-    window.__lunaAccionPestanas = () => {
-      if (elemFijado) {
-        const toggle = elemFijado.dataset.toggle;
-        const accion = elemFijado.dataset.accion;
-        const idLugar = elemFijado.dataset.lugar;
-        const ciudadNombre = elemFijado.dataset.ciudadNombre;
-        const apoyo = elemFijado.dataset.apoyo;
-        const edad = elemFijado.dataset.edad;
-        limpiarFijacion();
-
-        if (toggle) alternarSistema(toggle);
-        else if (edad) cambiarEdad(edad);
-        else if (apoyo) elegirApoyo(apoyo);
-        else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre, true);
-        else if (idLugar) seleccionarLugar(idLugar, true, true);
-        else if (accion === "gps") detectarUbicacionActual();
-        else if (accion === "enviar_frase") enviarFraseActual();
-        else if (accion === "leer_repetir") leerORepetir();
-        else if (accion === "bajar_pagina") desplazarPagina("bajar", true);
-        else if (accion === "subir_pagina") desplazarPagina("subir", true);
-      } else {
-        leerORepetir();
-      }
-    };
 
     window.__lunaProcesarPunto = procesarMirada;
 
