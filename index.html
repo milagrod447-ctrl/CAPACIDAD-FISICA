@@ -3,1203 +3,1414 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VozMotora+ - Discapacidad Fisica, Rampas por Ciudad y Asistente Luna</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <title>Luna — Avatar Gentil, Mirada, Pestañas, Voz y Mapa de Rampas</title>
+
+  <!-- Mapa interactivo con Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Seguimiento ocular por webcam (WebGazer) -->
+  <script src="https://webgazer.cs.brown.edu/webgazer.js"></script>
+
   <style>
     :root {
-      --bg-night: #060913;
-      --surface-card: #0E1629;
-      --surface-elevated: #16223D;
-      --accent-sky: #38BDF8;
-      --accent-emerald: #34D399;
-      --accent-amber: #FBBF24;
-      --accent-rose: #FB7185;
-      --accent-purple: #C084FC;
-      --text-main: #F8FAFC;
-      --text-muted: #CBD5E1;
+      --fondo: #070b14;
+      --panel: #111a2e;
+      --tarjeta: #18243d;
+      --borde: #334155;
+      --celeste: #38bdf8;
+      --verde: #22c55e;
+      --amarillo: #facc15;
+      --morado: #c084fc;
+      --rojo: #f87171;
+      --texto: #f8fafc;
+      --tamano-base: 16px;
     }
 
-    html {
-      scroll-behavior: smooth;
-      font-family: "Inter", system-ui, -apple-system, sans-serif;
+    body.modo-visual {
+      --tamano-base: 20px;
+      --fondo: #000000;
+      --panel: #121212;
+      --tarjeta: #1e1e1e;
+      --borde: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
     }
 
     body {
-      background-color: var(--bg-night);
-      color: var(--text-main);
-      overflow-x: hidden;
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: var(--tamano-base);
+      background: var(--fondo);
+      color: var(--texto);
+      padding: clamp(10px, 2.5vw, 20px);
     }
 
-    .card-panel {
-      background: linear-gradient(180deg, rgba(14, 22, 41, 0.96) 0%, rgba(10, 16, 31, 0.98) 100%);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    header {
+      max-width: 1340px;
+      margin: 0 auto 16px;
+      background: var(--panel);
+      border: 2px solid var(--borde);
+      border-radius: 20px;
+      padding: clamp(14px, 2.5vw, 22px);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
     }
 
-    .access-btn {
-      min-height: 52px;
+    header h1 {
+      margin: 0;
+      color: var(--celeste);
+      font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+    }
+
+    header p {
+      margin: 6px 0 0;
+      color: #cbd5e1;
+      font-size: clamp(0.88rem, 1.4vw, 0.98rem);
+    }
+
+    .interruptores {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      width: 100%;
+    }
+
+    @media (min-width: 900px) {
+      .interruptores {
+        width: auto;
+      }
+    }
+
+    .btn-control {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 44px;
+      background: var(--tarjeta);
+      color: var(--texto);
+      border: 2px solid var(--verde);
       border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
       font-weight: 700;
-      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+      cursor: pointer;
+      overflow: hidden;
+      touch-action: manipulation;
     }
 
-    .access-btn:hover,
-    .access-btn:focus-visible {
-      transform: translateY(-1px);
-      outline: 3px solid #38BDF8;
-      outline-offset: 2px;
+    .btn-control.apagado {
+      border-color: var(--rojo);
+      opacity: 0.82;
     }
 
-    @keyframes floatSoft {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-5px); }
+    .panel {
+      background: var(--panel);
+      border: 2px solid var(--borde);
+      border-radius: 20px;
+      padding: clamp(14px, 2.5vw, 22px);
+      margin-bottom: 16px;
     }
 
-    @keyframes talkJaw {
-      0%, 100% { transform: scaleY(0.35); }
-      50% { transform: scaleY(1.15); }
+    /* Avatar único de chica gentil + mensaje */
+    .zona-avatar-luna {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(34, 197, 94, 0.14));
+      border-left: 6px solid var(--verde);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
     }
 
-    @keyframes waveArm {
+    @media (max-width: 680px) {
+      .zona-avatar-luna {
+        flex-direction: column;
+        text-align: center;
+      }
+    }
+
+    .marco-avatar {
+      position: relative;
+      width: clamp(112px, 24vw, 148px);
+      height: clamp(112px, 24vw, 148px);
+      min-width: clamp(112px, 24vw, 148px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 25%, #e0f2fe, #bae6fd 55%, #7dd3fc 100%);
+      border: 4px solid var(--celeste);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
+      overflow: hidden;
+      animation: respirarCuerpo 4s ease-in-out infinite;
+    }
+
+    .marco-avatar svg {
+      width: 94%;
+      height: 94%;
+    }
+
+    .marco-avatar.hablando {
+      border-color: var(--verde);
+      box-shadow: 0 0 30px rgba(34, 197, 94, 0.65);
+    }
+
+    @keyframes respirarCuerpo {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.015); }
+    }
+
+    .cabeza-chica {
+      transform-origin: 72px 72px;
+      animation: inclinarGentil 5.5s ease-in-out infinite;
+    }
+
+    .hablando .cabeza-chica {
+      animation: animarCabezaHablando 0.75s ease-in-out infinite alternate;
+    }
+
+    @keyframes inclinarGentil {
       0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-14deg); }
+      35% { transform: rotate(-2.5deg); }
+      70% { transform: rotate(2.5deg); }
     }
 
-    .luna-float {
-      animation: floatSoft 3.4s ease-in-out infinite;
+    @keyframes animarCabezaHablando {
+      0% { transform: rotate(-2deg) translateY(0px); }
+      100% { transform: rotate(2.5deg) translateY(-2px); }
     }
 
-    .luna-talking .luna-mouth {
-      transform-box: fill-box;
+    .ojos-chica {
       transform-origin: center;
-      animation: talkJaw 0.28s ease-in-out infinite;
-    }
-
-    .luna-talking .luna-arm {
       transform-box: fill-box;
-      transform-origin: 18px 18px;
-      animation: waveArm 0.75s ease-in-out infinite;
+      animation: parpadeoNatural 4.2s infinite;
     }
 
-    #gaze-cursor {
+    @keyframes parpadeoNatural {
+      0%, 93%, 100% { transform: scaleY(1); }
+      96.5% { transform: scaleY(0.08); }
+    }
+
+    .boca-chica {
+      transform-origin: center;
+      transform-box: fill-box;
+      transition: transform 0.1s ease;
+    }
+
+    .hablando .boca-chica {
+      animation: hablarBocaChica 0.24s infinite alternate;
+    }
+
+    @keyframes hablarBocaChica {
+      0% { transform: scaleY(0.55) scaleX(0.95); }
+      100% { transform: scaleY(1.75) scaleX(1.08); }
+    }
+
+    .mano-saludo {
+      transform-origin: 106px 104px;
+      animation: saludoSuave 3.8s ease-in-out infinite;
+    }
+
+    .hablando .mano-saludo {
+      animation: saludoHablando 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes saludoSuave {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(-10deg); }
+    }
+
+    @keyframes saludoHablando {
+      0% { transform: rotate(-6deg); }
+      100% { transform: rotate(10deg); }
+    }
+
+    .texto-caja-luna {
+      flex: 1;
+      font-size: clamp(0.98rem, 1.5vw, 1.1rem);
+      line-height: 1.52;
+    }
+
+    .texto-caja-luna strong {
+      color: var(--verde);
+      display: block;
+      margin-bottom: 4px;
+      font-size: 1.15em;
+    }
+
+    /* Edad: Niños, Adolescentes, Adultos */
+    .barra-edades {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .barra-edades {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn-edad {
+      position: relative;
+      min-height: 46px;
+      background: var(--tarjeta);
+      color: var(--texto);
+      border: 2.5px solid var(--borde);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .btn-edad.activa {
+      border-color: var(--amarillo);
+      background: #292108;
+      color: #fef08a;
+    }
+
+    /* Ciudades y GPS */
+    .barra-ciudades {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .btn-ciudad {
+      position: relative;
+      min-height: 42px;
+      background: var(--tarjeta);
+      color: var(--texto);
+      border: 2px solid var(--borde);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .btn-ciudad.activa {
+      border-color: var(--celeste);
+      background: #0c2742;
+      color: #7dd3fc;
+    }
+
+    .btn-gps {
+      border-color: var(--verde);
+      color: #86efac;
+    }
+
+    .borrador-habla {
+      background: #0b1222;
+      border: 2px dashed var(--celeste);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      color: #e2e8f0;
+      font-size: 0.94rem;
+    }
+
+    .zona-pregunta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .zona-pregunta input {
+      flex: 1 1 220px;
+      min-height: 46px;
+      background: #0b1222;
+      color: var(--texto);
+      border: 2px solid var(--borde);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 1rem;
+    }
+
+    /* 3 botones principales */
+    .tres-botones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 820px) {
+      .tres-botones {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .boton-luna {
+      position: relative;
+      min-height: 54px;
+      background: var(--tarjeta);
+      color: var(--texto);
+      border: 3px solid var(--celeste);
+      border-radius: 18px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      overflow: hidden;
+      transition: transform 0.15s, border-color 0.2s;
+      touch-action: manipulation;
+    }
+
+    .boton-luna small {
+      display: block;
+      margin-top: 5px;
+      font-weight: 500;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+    }
+
+    /* Apoyos */
+    .grid-apoyos {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-apoyos {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .tarjeta-apoyo {
+      position: relative;
+      background: var(--tarjeta);
+      border: 2.5px solid var(--borde);
+      border-radius: 16px;
+      padding: 12px 14px;
+      cursor: pointer;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .tarjeta-apoyo.activo {
+      border-color: var(--morado);
+      background: #251738;
+    }
+
+    .fijando {
+      border-color: var(--amarillo) !important;
+      transform: scale(1.02);
+    }
+
+    .layout {
+      max-width: 1340px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    @media (min-width: 1024px) {
+      .layout {
+        grid-template-columns: 1.15fr 1fr;
+        gap: 20px;
+      }
+    }
+
+    .grid-lugares {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .tarjeta-lugar {
+      position: relative;
+      background: var(--tarjeta);
+      border: 3px solid var(--borde);
+      border-radius: 18px;
+      padding: 16px;
+      cursor: pointer;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .tarjeta-lugar.elegido {
+      border-color: var(--verde);
+      background: #052e16;
+    }
+
+    .tarjeta-lugar h3 {
+      margin: 0 0 6px;
+      color: var(--celeste);
+      font-size: 1.04rem;
+    }
+
+    .tarjeta-lugar p {
+      margin: 0 0 8px;
+      font-size: 0.92rem;
+      color: #e2e8f0;
+    }
+
+    .rampa-tag {
+      display: inline-block;
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border: 1px solid var(--verde);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .barra-fijacion {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 8px;
+      width: 0%;
+      background: var(--amarillo);
+      transition: width 0.05s linear;
+    }
+
+    #mapa {
+      width: 100%;
+      height: clamp(300px, 50vh, 450px);
+      border-radius: 16px;
+      border: 2px solid var(--borde);
+      z-index: 1;
+    }
+
+    .estado-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--tarjeta);
+      border-radius: 14px;
+      border-left: 5px solid var(--celeste);
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+
+    #indicador-mirada {
       position: fixed;
-      left: -120px;
-      top: -120px;
-      width: 58px;
-      height: 58px;
-      border-radius: 9999px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 4px solid var(--amarillo);
+      background: rgba(250, 204, 21, 0.25);
+      transform: translate(-50%, -50%);
       pointer-events: none;
       z-index: 9999;
       display: none;
-      align-items: center;
-      justify-content: center;
-      transform: translate(-50%, -50%);
     }
 
-    #gaze-cursor.active {
-      display: flex;
-    }
-
-    #gaze-ring {
-      width: 56px;
-      height: 56px;
-      border-radius: 9999px;
-      background: conic-gradient(#38BDF8 var(--dwell-deg, 0deg), rgba(56, 189, 248, 0.18) 0deg);
-      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-      mask: radial-gradient(farthest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-    }
-
-    #gaze-dot {
-      position: absolute;
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      background: #34D399;
-      box-shadow: 0 0 14px rgba(52, 211, 153, 0.9);
+    #video-rostro {
+      display: none;
     }
   </style>
 </head>
-<body class="min-h-screen text-slate-50">
-  <!-- Puntero de seguimiento ocular/facial con fijacion de 1.2s -->
-  <div id="gaze-cursor" aria-hidden="true">
-    <div id="gaze-ring"></div>
-    <div id="gaze-dot"></div>
-  </div>
+<body>
 
-  <!-- Cabecera principal con chico en silla de ruedas + titulo + subtitulo -->
-  <header class="border-b border-slate-800/90 bg-slate-950/95">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-4 px-4 py-4">
-      <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-sky-500/15 border border-sky-400/40" aria-hidden="true">
-        <svg class="h-12 w-12" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="34" cy="14" r="6" fill="#FDE68A" />
-          <path d="M28 12C29 8 38 7 40 12C37 11 31 11 28 12Z" fill="#1E293B" />
-          <path d="M33 21L38 33H47" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M35 24L43 29" stroke="#FDE68A" stroke-width="3.5" stroke-linecap="round" />
-          <path d="M38 33L47 41L46 51" stroke="#60A5FA" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="28" cy="43" r="11" stroke="#34D399" stroke-width="3.5" />
-          <circle cx="28" cy="43" r="2.5" fill="#34D399" />
-          <circle cx="47" cy="52" r="3.5" fill="#CBD5E1" />
-        </svg>
-      </div>
+  <header>
+    <div>
+      <h1>🌙 Luna — Avatar Gentil, Mirada, Pestañas, Voz y Mapa</h1>
+      <p>Todo integrado en un solo código para computadora, tablet y celular: mirada (1.5s), rostro/pestañas, voz paciente y rampas.</p>
+    </div>
 
-      <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">VozMotora+</h1>
-        <p class="mt-0.5 text-sm text-slate-300">
-          Accesibilidad para discapacidad fisica, lectura por voz, seguimiento de ojos y cara (1.2 s), rampas por ciudad y asistente Luna
-        </p>
-      </div>
+    <div class="interruptores">
+      <button class="btn-control objeto-mirada" id="toggle-luna" data-toggle="luna" onclick="alternarSistema('luna')">
+        🌙 Asistente Luna: ON
+        <span class="barra-fijacion"></span>
+      </button>
+      <button class="btn-control objeto-mirada" id="toggle-voz" data-toggle="voz" onclick="alternarSistema('voz')">
+        🎙️ Voz: ON
+        <span class="barra-fijacion"></span>
+      </button>
+      <button class="btn-control objeto-mirada" id="toggle-camara" data-toggle="camara" onclick="alternarSistema('camara')">
+        📷 Cámara / Ojos / Cara: ON
+        <span class="barra-fijacion"></span>
+      </button>
     </div>
   </header>
 
-  <!-- Fila de controles y diagnostico ubicada debajo de la cabecera -->
-  <section aria-label="Controles de voz, lectura y mirada" class="sticky top-0 z-40 border-b border-slate-800/90 bg-slate-900/95 backdrop-blur">
-    <div class="mx-auto max-w-7xl px-4 py-3">
-      <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">
-        Panel de control por voz, lectura y movimiento de ojos y cara
-      </h2>
+  <main class="layout">
+    <div>
+      <section class="panel">
+        <!-- AVATAR ÚNICO CREADO: CHICA GENTIL ANIMADA -->
+        <div class="zona-avatar-luna">
+          <div class="marco-avatar" id="avatar-luna">
+            <svg id="svg-avatar-chica" viewBox="0 0 144 144" aria-label="Avatar de Luna, chica gentil">
+              <path d="M28 142 C32 108, 112 108, 116 142 Z" fill="#2563eb" />
+              <path d="M56 112 L72 128 L88 112" fill="none" stroke="#bfdbfe" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
 
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="unlockAndTestVoice()" class="access-btn bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 px-3.5 text-sm">
-          Activar Voz
-        </button>
-        <button type="button" onclick="readCurrentFocus()" class="access-btn bg-sky-500 hover:bg-sky-400 text-slate-950 px-4 text-sm">
-          Leer
-        </button>
-        <button type="button" onclick="pauseSpeech()" class="access-btn bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/30 px-3.5 text-sm">
-          Pausa
-        </button>
-        <button type="button" onclick="resumeSpeech()" class="access-btn bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-400/30 px-3.5 text-sm">
-          Continua
-        </button>
-        <button type="button" onclick="stopSpeech()" class="access-btn bg-slate-800 hover:bg-slate-700 text-rose-300 border border-rose-400/30 px-3.5 text-sm">
-          Para
-        </button>
-        <button type="button" onclick="repeatLastSpeech()" class="access-btn bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-400/30 px-3.5 text-sm">
-          Repetir
-        </button>
-        <button type="button" id="toggle-gaze-btn" onclick="toggleGazeMode()" class="access-btn bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/40 px-3.5 text-sm">
-          Ojos y Cara: OFF
-        </button>
-        <button type="button" onclick="runGazeVisualDemo()" class="access-btn bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/30 px-3.5 text-sm">
-          Probar Demo Mirada
-        </button>
-      </div>
+              <g class="mano-saludo">
+                <path d="M104 122 Q118 102 114 86" stroke="#fde68a" stroke-width="11" fill="none" stroke-linecap="round" />
+                <circle cx="114" cy="84" r="7" fill="#fde68a" />
+              </g>
 
-      <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-        <span id="voice-status">Estado de voz: Listo. Habla con pausas naturales o di "Enviar" para mandar tu pregunta a Luna.</span>
-        <span id="mic-status" class="text-sky-300 font-semibold">Microfono: Iniciando...</span>
-      </div>
+              <g class="cabeza-chica">
+                <path d="M36 68 C34 32, 110 32, 108 68 C112 92, 106 110, 98 114 L46 114 C38 110, 32 92, 36 68 Z" fill="#3b2314" />
+                <ellipse cx="72" cy="70" rx="28" ry="31" fill="#fde68a" />
+                <path d="M44 62 C46 42, 98 42, 100 62 C90 52, 76 50, 68 58 C58 51, 49 54, 44 62 Z" fill="#3b2314" />
+                <path d="M92 38 A10 10 0 1 0 102 52 A8 8 0 1 1 92 38 Z" fill="#facc15" />
+                <ellipse cx="54" cy="77" rx="5.5" ry="3.2" fill="#fb7185" opacity="0.55" />
+                <ellipse cx="90" cy="77" rx="5.5" ry="3.2" fill="#fb7185" opacity="0.55" />
+                <path d="M53 60 Q59 56 65 60" stroke="#3b2314" stroke-width="2.4" fill="none" stroke-linecap="round" />
+                <path d="M79 60 Q85 56 91 60" stroke="#3b2314" stroke-width="2.4" fill="none" stroke-linecap="round" />
 
-      <div class="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950/90 px-3 py-2 text-xs border border-slate-800">
-        <span id="gaze-coords" class="font-mono text-emerald-300">Puntero: X=0, Y=0 | Fijacion: 0%</span>
-        <span id="gaze-target-label" class="text-slate-300">Objetivo: Ninguno</span>
-      </div>
+                <g class="ojos-chica">
+                  <circle cx="59" cy="68" r="4.5" fill="#1e293b" />
+                  <circle cx="60.5" cy="66.5" r="1.6" fill="#ffffff" />
+                  <circle cx="85" cy="68" r="4.5" fill="#1e293b" />
+                  <circle cx="86.5" cy="66.5" r="1.6" fill="#ffffff" />
+                </g>
+
+                <path d="M72 70 L70.5 76 L73.5 77" stroke="#d97706" stroke-width="2" fill="none" stroke-linecap="round" />
+                <path class="boca-chica" d="M64 84 Q72 91 80 84 Q72 88 64 84 Z" fill="#e11d48" stroke="#be123c" stroke-width="1.5" />
+              </g>
+            </svg>
+          </div>
+
+          <div class="texto-caja-luna" id="respuesta-luna">
+            <strong>🌙 Luna:</strong>
+            Hola, soy Luna, ¿en qué te puedo ayudar? Estoy lista en computadora, tablet y celular para niños, adolescentes y adultos. Te muestro dónde hay rampas seguras, dónde estás o a qué ciudad viajas.
+          </div>
+        </div>
+
+        <!-- EDAD: NIÑOS, ADOLESCENTES Y ADULTOS -->
+        <div class="barra-edades">
+          <button class="btn-edad objeto-mirada" data-edad="ninos" onclick="cambiarEdad('ninos')">
+            🧒 Niños (Simple y amable)
+            <span class="barra-fijacion"></span>
+          </button>
+          <button class="btn-edad objeto-mirada" data-edad="adolescentes" onclick="cambiarEdad('adolescentes')">
+            🧑 Adolescentes (Claro y cercano)
+            <span class="barra-fijacion"></span>
+          </button>
+          <button class="btn-edad objeto-mirada activa" data-edad="adultos" onclick="cambiarEdad('adultos')">
+            🧓 Adultos (Calmado y detallado)
+            <span class="barra-fijacion"></span>
+          </button>
+        </div>
+
+        <!-- UBICACIÓN GPS O CUALQUIER CIUDAD -->
+        <div class="barra-ciudades">
+          <button class="btn-ciudad btn-gps objeto-mirada" data-accion="gps" onclick="detectarUbicacionActual()">
+            📍 ¿Dónde estoy? (GPS)
+            <span class="barra-fijacion"></span>
+          </button>
+          <button class="btn-ciudad objeto-mirada activa" data-ciudad-nombre="Satipo, Junín, Perú" onclick="buscarCiudadEnMapa('Satipo, Junín, Perú')">🌿 Satipo</button>
+          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Lima, Perú" onclick="buscarCiudadEnMapa('Lima, Perú')">🏙️ Lima</button>
+          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Huancayo, Junín, Perú" onclick="buscarCiudadEnMapa('Huancayo, Junín, Perú')">🏔️ Huancayo</button>
+          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Cusco, Perú" onclick="buscarCiudadEnMapa('Cusco, Perú')">🏛️ Cusco</button>
+          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Arequipa, Perú" onclick="buscarCiudadEnMapa('Arequipa, Perú')">🌋 Arequipa</button>
+        </div>
+
+        <div class="borrador-habla" id="borrador-voz">
+          🐢 <strong>Escucha paciente y rostro/pestañas:</strong> Habla con calma (espera 3.5s sin cortarte), mira 1.5s, mueve levemente tu cabeza o cierra los párpados ~0.5s para repetir o confirmar.
+        </div>
+
+        <div class="zona-pregunta">
+          <input type="text" id="input-pregunta" placeholder="Ej: ¿Dónde estoy? / Voy a viajar a Lima, ¿dónde hay rampas? / Rampas en Satipo..." />
+          <button class="boton-luna objeto-mirada" data-accion="enviar_frase" onclick="enviarFraseActual()" style="padding:12px 18px;">
+            🔍 Preguntar / Viajar
+            <span class="barra-fijacion"></span>
+          </button>
+        </div>
+
+        <!-- 3 BOTONES PRINCIPALES -->
+        <div class="tres-botones">
+          <button class="boton-luna objeto-mirada" data-accion="leer_repetir" onclick="leerORepetir()">
+            🔊 Luna: Leer / Repetir
+            <small>Lee y repite claro para recordar</small>
+            <span class="barra-fijacion"></span>
+          </button>
+          <button class="boton-luna objeto-mirada" data-accion="mirar_elegir" onclick="confirmarEnfocado()">
+            👁️ Mirar y Elegir
+            <small>Confirma lo que estás mirando</small>
+            <span class="barra-fijacion"></span>
+          </button>
+          <button class="boton-luna objeto-mirada" data-accion="ver_mapa" onclick="mostrarEnMapa()">
+            🗺️ Ver en Mapa
+            <small>Ubica el acceso con rampa</small>
+            <span class="barra-fijacion"></span>
+          </button>
+        </div>
+
+        <!-- APOYOS PARA DISTINTAS DISCAPACIDADES -->
+        <div class="grid-apoyos">
+          <div class="tarjeta-apoyo objeto-mirada activo" data-apoyo="integral" onclick="elegirApoyo('integral')">
+            <strong>♿ Motora / Sin manos / Silla de ruedas</strong>
+            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">Prioriza rampas, rutas sin escalones y control sin manos.</div>
+            <div class="barra-fijacion"></div>
+          </div>
+          <div class="tarjeta-apoyo objeto-mirada" data-apoyo="habla_lenta" onclick="elegirApoyo('habla_lenta')">
+            <strong>🐢 Habla lenta / Pauses largos</strong>
+            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">Espera paciente de 3.5s y repetición fácil.</div>
+            <div class="barra-fijacion"></div>
+          </div>
+          <div class="tarjeta-apoyo objeto-mirada" data-apoyo="visual" onclick="elegirApoyo('visual')">
+            <strong>👓 Apoyo visual y lectura clara</strong>
+            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">Letra grande, alto contraste y voz pausada.</div>
+            <div class="barra-fijacion"></div>
+          </div>
+        </div>
+
+        <div class="grid-lugares" id="lugares-grid"></div>
+
+        <div class="estado-box" id="estado-sensores">
+          📱 <strong>Dispositivo:</strong> <b id="texto-dispositivo">Detectando...</b> | <strong>Ciudad:</strong> <b id="texto-ciudad-actual">Satipo, Junín, Perú</b> | <strong>Edad:</strong> <b id="texto-edad-actual">Adultos</b> | <strong>Mirada:</strong> <b>1.5s</b>.
+        </div>
+      </section>
     </div>
-  </section>
 
-  <!-- Contenido principal + Asistente Luna a un costado -->
-  <div class="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 lg:grid-cols-12">
-    <main class="space-y-6 lg:col-span-8">
-      <!-- Seccion 1: Discapacidad fisica y movilidad -->
-      <section id="sec-movilidad" class="card-panel rounded-2xl p-6">
-        <span class="inline-block rounded-full bg-sky-500/15 px-3 py-1 text-xs font-bold text-sky-300 border border-sky-400/30">
-          Discapacidad fisica y movilidad reducida
-        </span>
-        <h2 class="mt-3 text-2xl sm:text-3xl font-extrabold text-white">
-          Autonomia por voz y movimiento de ojos y cara
-        </h2>
-        <p id="text-movilidad" class="mt-3 text-base leading-relaxed text-slate-200">
-          VozMotora+ esta pensada para personas con discapacidad fisica, sin manos, sin pies o en silla de ruedas. Puedes hablar despacio haciendo pausas para preguntar a Luna sin tocar ningun boton: el sistema junta tus frases y envia la pregunta automaticamente tras una pausa o cuando dices enviar. Tambien puedes decir lee, pausa, continua, para, repetir o activar ojos y cara con fijacion de 1.2 segundos.
-        </p>
-
-        <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div class="rounded-xl bg-slate-900/90 p-4 border border-slate-800">
-            <p class="text-sm font-bold text-sky-300">Voz con pausas sin boton</p>
-            <p class="mt-1 text-xs text-slate-300">Habla a tu ritmo; se envia solo tras una pausa o al decir "enviar".</p>
-          </div>
-          <div class="rounded-xl bg-slate-900/90 p-4 border border-slate-800">
-            <p class="text-sm font-bold text-emerald-300">Ojos y cara (1.2 s)</p>
-            <p class="mt-1 text-xs text-slate-300">Anillo de carga de 1.2 segundos al mantener la mirada o puntero sobre un control.</p>
-          </div>
-          <div class="rounded-xl bg-slate-900/90 p-4 border border-slate-800">
-            <p class="text-sm font-bold text-amber-300">Rampas por ciudad</p>
-            <p class="mt-1 text-xs text-slate-300">Adapta los lugares de cada ciudad para saber donde si y donde no hay rampa.</p>
-          </div>
+    <div>
+      <section class="panel">
+        <h2 style="margin-top:0; color: var(--celeste);" id="titulo-mapa">🗺️ Mapa de Rampas y Accesibilidad</h2>
+        <div id="mapa"></div>
+        <div class="estado-box" id="info-mapa">
+          Toca, mira o pregunta por cualquier ciudad para ver dónde están las rampas y accesos seguros en el mapa.
         </div>
       </section>
+    </div>
+  </main>
 
-      <!-- Seccion 2: Verificacion de rampas por ciudad -->
-      <section id="sec-rampas" class="card-panel rounded-2xl p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span class="inline-block rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300 border border-emerald-400/30">
-              Verificacion previa antes de salir
-            </span>
-            <h2 class="mt-2 text-2xl font-extrabold text-white">
-              Rampas y accesibilidad en <span id="active-city-label" class="text-sky-300">Satipo</span>
-            </h2>
-          </div>
+  <div id="indicador-mirada"></div>
+  <video id="video-rostro" autoplay playsinline muted></video>
 
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="selectCity('Satipo')" class="access-btn bg-slate-800 hover:bg-slate-700 px-3.5 text-sm text-white">Satipo</button>
-            <button type="button" onclick="selectCity('Lima')" class="access-btn bg-slate-800 hover:bg-slate-700 px-3.5 text-sm text-white">Lima</button>
-            <button type="button" onclick="selectCity('Cusco')" class="access-btn bg-slate-800 hover:bg-slate-700 px-3.5 text-sm text-white">Cusco</button>
-            <button type="button" onclick="selectCity('Arequipa')" class="access-btn bg-slate-800 hover:bg-slate-700 px-3.5 text-sm text-white">Arequipa</button>
-          </div>
-        </div>
+  <!-- MediaPipe Face Landmarker para rostro, cabeza y pestañas/parpadeo -->
+  <script type="module">
+    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
 
-        <p id="text-rampas" class="mt-3 text-sm leading-relaxed text-slate-300">
-          Cada ciudad muestra su estado local de accesibilidad. Revisa si el lugar tiene rampa verificada o si figura sin rampa confirmada antes de desplazarte.
-        </p>
+    let faceLandmarker = null;
+    let streamRostro = null;
+    let ojosCerradosDesde = 0;
+    let ultimoDisparoPestana = 0;
+    let ultimoGiroCabeza = 0;
 
-        <div class="mt-4 flex flex-col gap-2 sm:flex-row">
-          <input id="custom-city-input" type="text" placeholder="Escribe o di otra ciudad (ejemplo: Huancayo, Trujillo)..." class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none" />
-          <button type="button" onclick="applyCustomCity()" class="access-btn bg-sky-500 hover:bg-sky-400 text-slate-950 px-5 text-sm">
-            Cambiar Ciudad
-          </button>
-          <button type="button" onclick="speakCitySummary()" class="access-btn bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 px-4 text-sm">
-            Leer Ciudad
-          </button>
-        </div>
+    async function inicializarMediaPipeRostro() {
+      const video = document.getElementById("video-rostro");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
 
-        <div id="places-list" class="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2"></div>
-      </section>
-
-      <!-- Seccion 3: Guia practica -->
-      <section id="sec-guias" class="card-panel rounded-2xl p-6">
-        <h2 class="text-xl font-extrabold text-white">Guia practica para traslados seguros</h2>
-        <p id="text-guias" class="mt-2 text-sm leading-relaxed text-slate-200">
-          Antes de ir a un parque, hospital o local comercial, confirma si cuenta con rampa continua y espacio libre de obstaculos. Si el lugar figura sin rampa confirmada, evita el ingreso directo o busca una ruta alternativa verificada.
-        </p>
-      </section>
-    </main>
-
-    <!-- Panel lateral: Asistente Luna y movimiento de ojos y cara -->
-    <aside class="space-y-5 lg:col-span-4">
-      <section id="luna-panel" class="card-panel sticky top-28 rounded-2xl p-5">
-        <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-purple-300">Asistente virtual</span>
-            <h2 class="text-xl font-extrabold text-white">Luna</h2>
-          </div>
-          <span id="luna-badge" class="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300 border border-emerald-400/30">
-            En escucha
-          </span>
-        </div>
-
-        <div class="mt-4 flex flex-col items-center rounded-2xl bg-slate-900/90 p-4 border border-slate-800">
-          <svg id="luna-avatar" class="luna-float h-36 w-36" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Personaje animado Luna">
-            <circle cx="90" cy="92" r="68" fill="url(#lunaBg)" />
-            <defs>
-              <linearGradient id="lunaBg" x1="22" y1="24" x2="158" y2="160" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#38BDF8" stop-opacity="0.28" />
-                <stop offset="1" stop-color="#C084FC" stop-opacity="0.28" />
-              </linearGradient>
-            </defs>
-
-            <g class="luna-arm">
-              <path d="M134 118C148 110 156 96 154 82" stroke="#FDE68A" stroke-width="10" stroke-linecap="round" />
-              <circle cx="154" cy="80" r="7" fill="#FDE68A" />
-            </g>
-
-            <path d="M52 154C56 128 71 118 90 118C109 118 124 128 128 154" fill="#38BDF8" />
-            <path d="M74 119L90 135L106 119" stroke="#0F172A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-
-            <path d="M44 78C44 46 65 28 90 28C115 28 136 46 136 78C136 86 132 94 126 98C124 68 110 54 90 54C70 54 56 68 54 98C48 94 44 86 44 78Z" fill="#7C3AED" />
-
-            <circle cx="90" cy="82" r="34" fill="#FDE68A" />
-
-            <ellipse cx="69" cy="91" rx="6" ry="4" fill="#FB7185" fill-opacity="0.55" />
-            <ellipse cx="111" cy="91" rx="6" ry="4" fill="#FB7185" fill-opacity="0.55" />
-
-            <circle cx="76" cy="80" r="5" fill="#0F172A" />
-            <circle cx="104" cy="80" r="5" fill="#0F172A" />
-            <circle cx="77.5" cy="78.3" r="1.7" fill="#FFFFFF" />
-            <circle cx="105.5" cy="78.3" r="1.7" fill="#FFFFFF" />
-
-            <ellipse class="luna-mouth" cx="90" cy="96" rx="7" ry="5" fill="#E11D48" />
-          </svg>
-          <p class="mt-1 text-xs text-slate-300 text-center">
-            Habla despacio o con pausas: Luna junta tu frase y la envia sola, o di "enviar" al terminar.
-          </p>
-        </div>
-
-        <!-- Borrador en vivo acumulado por voz mientras hablas con pausas -->
-        <div class="mt-3 rounded-xl bg-slate-900/90 px-3 py-2 border border-slate-800 text-xs">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-amber-300">Borrador de voz para Luna:</span>
-            <button type="button" onclick="flushVoiceDraftNow()" class="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-200 border border-emerald-400/30">
-              Enviar ahora
-            </button>
-          </div>
-          <p id="voice-draft-preview" class="mt-1 min-h-[20px] text-slate-200 italic">
-            Esperando tu voz...
-          </p>
-        </div>
-
-        <div class="mt-4 rounded-xl bg-slate-900/90 p-3 border border-slate-800">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-sky-300">Seguimiento de ojos y cara</span>
-            <button type="button" onclick="toggleGazeMode()" class="rounded-lg bg-purple-500/20 px-2.5 py-1 text-xs font-bold text-purple-200 border border-purple-400/40">
-              Activar / Desactivar
-            </button>
-          </div>
-          <p id="gaze-status" class="mt-1.5 text-xs text-slate-300">
-            Inactivo. Di "Ojos y cara" o pulsa el boton para activar con camara o puntero (1.2 s).
-          </p>
-          <video id="gaze-video" class="mt-2 hidden h-28 w-full rounded-lg object-cover border border-slate-700" autoplay playsinline muted></video>
-          <canvas id="gaze-canvas" class="hidden"></canvas>
-        </div>
-
-        <div id="luna-chat" class="mt-4 max-h-60 space-y-2.5 overflow-y-auto rounded-xl bg-slate-950/90 p-3 border border-slate-800 text-sm"></div>
-
-        <form onsubmit="handleLunaSubmit(event)" class="mt-3 flex gap-2">
-          <input id="luna-input" type="text" placeholder="Preguntale a Luna..." class="flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-purple-400 focus:outline-none" />
-          <button type="submit" class="access-btn bg-purple-500 hover:bg-purple-400 text-slate-950 px-4 text-sm">
-            Enviar
-          </button>
-        </form>
-      </section>
-    </aside>
-  </div>
-
-  <script>
-    const CITY_PLACES = {
-      Satipo: [
-        {
-          name: "Parque Principal de Satipo",
-          type: "Parque",
-          hasRamp: true,
-          detail: "Cuenta con rampas de acceso en esquinas y senderos nivelados verificados."
-        },
-        {
-          name: "Hospital Manuel Angel Higa Arakaki",
-          type: "Hospital",
-          hasRamp: true,
-          detail: "Dispone de rampas de ingreso y atencion de emergencia con acceso para silla de ruedas."
-        },
-        {
-          name: "Mercado Central Antiguo (Ingreso lateral norte)",
-          type: "Comercio",
-          hasRamp: false,
-          detail: "Sin rampa confirmada en el acceso lateral; presenta escalones altos."
-        },
-        {
-          name: "Coliseo Cerrado Municipal",
-          type: "Deporte y cultura",
-          hasRamp: false,
-          detail: "Sin rampa verificada en tribunas principales; requiere verificacion previa."
-        }
-      ],
-      Lima: [
-        {
-          name: "Parque del Amor y Malecon de Miraflores",
-          type: "Parque",
-          hasRamp: true,
-          detail: "Rampas y rutas peatonales amplias con acceso para silla de ruedas."
-        },
-        {
-          name: "Hospital Nacional Edgardo Rebagliati",
-          type: "Hospital",
-          hasRamp: true,
-          detail: "Accesos con rampa y circulacion adaptada en areas principales."
-        },
-        {
-          name: "Pasaje Comercial Centro Historico",
-          type: "Comercio",
-          hasRamp: false,
-          detail: "Sin rampa continua en tramos antiguos; evitar sin ruta alternativa."
-        }
-      ],
-      Cusco: [
-        {
-          name: "Plaza Regocijo",
-          type: "Parque",
-          hasRamp: true,
-          detail: "Cuenta con rampas de conexion peatonal verificadas."
-        },
-        {
-          name: "Hospital Regional del Cusco",
-          type: "Hospital",
-          hasRamp: true,
-          detail: "Ingreso con rampa habilitada para pacientes con movilidad reducida."
-        },
-        {
-          name: "Callejon Colonial Piedra Angosta",
-          type: "Via publica",
-          hasRamp: false,
-          detail: "Sin rampa y con desniveles pronunciados."
-        }
-      ],
-      Arequipa: [
-        {
-          name: "Parque Selva Alegre",
-          type: "Parque",
-          hasRamp: true,
-          detail: "Senderos y rampas de acceso verificadas en entradas principales."
-        },
-        {
-          name: "Hospital Honorio Delgado Espinoza",
-          type: "Hospital",
-          hasRamp: true,
-          detail: "Cuenta con rampas de acceso en areas de atencion."
-        },
-        {
-          name: "Casona Antigua Santa Catalina (Sector lateral)",
-          type: "Cultural",
-          hasRamp: false,
-          detail: "Sin rampa confirmada en ese sector."
-        }
-      ]
-    };
-
-    const STORAGE_KEY = "vozmotora_city_places_v1";
-    let customCityData = loadCityData();
-    let currentCity = "Satipo";
-    let lastSpokenText = "";
-    let isPaused = false;
-    let initialGreetingDone = false;
-    let audioUnlocked = false;
-    let recognition = null;
-    let recognitionActive = false;
-
-    // Acumulacion de voz con pausas naturales para personas que hablan despacio
-    let voiceDraftParts = [];
-    let voiceSendTimer = null;
-    const VOICE_PAUSE_SEND_MS = 2800;
-
-    let gazeEnabled = false;
-    let cameraStream = null;
-    let gazeRafId = null;
-    let gazeX = window.innerWidth / 2;
-    let gazeY = window.innerHeight / 2;
-    let hoveredTarget = null;
-    let dwellStartTime = 0;
-    let dwellTriggered = false;
-    const DWELL_DURATION_MS = 1200;
-
-    function loadCityData() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return JSON.parse(JSON.stringify(CITY_PLACES));
-        return { ...JSON.parse(JSON.stringify(CITY_PLACES)), ...JSON.parse(raw) };
-      } catch (e) {
-        return JSON.parse(JSON.stringify(CITY_PLACES));
-      }
+        streamRostro = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "user", width: 320, height: 240 },
+          audio: false
+        });
+        video.srcObject = streamRostro;
+        await video.play();
+
+        const vision = await FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath:
+              "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+            delegate: "GPU"
+          },
+          outputFaceBlendshapes: true,
+          runningMode: "VIDEO",
+          numFaces: 1
+        });
+
+        window.__lunaDetenerRostro = () => {
+          if (streamRostro) {
+            streamRostro.getTracks().forEach((t) => t.stop());
+            streamRostro = null;
+          }
+        };
+
+        requestAnimationFrame(bucleRostroYPestanas);
+      } catch (e) {}
     }
 
-    function saveCityData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(customCityData));
-      } catch (e) {
-        // Ignorar errores de almacenamiento
-      }
-    }
-
-    function ensureCityExists(cityName) {
-      const clean = cityName.trim();
-      if (!clean) return "Satipo";
-      const matchKey = Object.keys(customCityData).find(
-        (k) => k.toLowerCase() === clean.toLowerCase()
-      );
-      if (matchKey) return matchKey;
-
-      const formatted = clean.charAt(0).toUpperCase() + clean.slice(1);
-      customCityData[formatted] = [
-        {
-          name: `Parque Central de ${formatted}`,
-          type: "Parque",
-          hasRamp: false,
-          detail: `Sin rampa verificada aun en ${formatted}. Verifica en sitio o actualiza su estado antes de ir.`
-        },
-        {
-          name: `Hospital o Centro de Salud de ${formatted}`,
-          type: "Hospital",
-          hasRamp: false,
-          detail: `Pendiente de confirmacion de rampa en ${formatted}. Revisa el acceso antes de desplazarte.`
-        }
-      ];
-      saveCityData();
-      return formatted;
-    }
-
-    function renderCityPlaces() {
-      const label = document.getElementById("active-city-label");
-      const container = document.getElementById("places-list");
-      label.textContent = currentCity;
-
-      const places = customCityData[currentCity] || [];
-      container.innerHTML = "";
-
-      places.forEach((place, index) => {
-        const card = document.createElement("article");
-        card.className = "rounded-xl bg-slate-900/95 p-4 border border-slate-800 flex flex-col justify-between gap-3";
-
-        const badgeClass = place.hasRamp
-          ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
-          : "bg-rose-500/20 text-rose-300 border-rose-400/40";
-
-        const badgeText = place.hasRamp
-          ? "CON RAMPA VERIFICADA"
-          : "SIN RAMPA CONFIRMADA";
-
-        card.innerHTML = `
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-slate-400">${place.type}</span>
-              <span class="rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badgeClass}">${badgeText}</span>
-            </div>
-            <h3 class="mt-1.5 text-base font-bold text-white">${place.name}</h3>
-            <p class="mt-1 text-xs leading-relaxed text-slate-300">${place.detail}</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="speakPlace(${index})" class="access-btn bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs text-sky-300">
-              Escuchar
-            </button>
-            <button type="button" onclick="togglePlaceRamp(${index})" class="access-btn bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs text-amber-300">
-              ${place.hasRamp ? "Marcar sin rampa" : "Marcar con rampa"}
-            </button>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function selectCity(cityName, shouldSpeak = true) {
-      currentCity = ensureCityExists(cityName);
-      renderCityPlaces();
-      if (shouldSpeak) {
-        speakCitySummary();
-      }
-    }
-
-    function applyCustomCity() {
-      const input = document.getElementById("custom-city-input");
-      if (!input || !input.value.trim()) return;
-      selectCity(input.value.trim(), true);
-      input.value = "";
-    }
-
-    function togglePlaceRamp(index) {
-      const places = customCityData[currentCity] || [];
-      if (!places[index]) return;
-      places[index].hasRamp = !places[index].hasRamp;
-      places[index].detail = places[index].hasRamp
-        ? `Rampa marcada como verificada en ${places[index].name} (${currentCity}).`
-        : `Marcado como sin rampa confirmada en ${places[index].name} (${currentCity}).`;
-      saveCityData();
-      renderCityPlaces();
-      speakText(`${places[index].name} en ${currentCity} ahora esta marcado como ${places[index].hasRamp ? "con rampa verificada" : "sin rampa confirmada"}.`);
-    }
-
-    function speakPlace(index) {
-      const places = customCityData[currentCity] || [];
-      const p = places[index];
-      if (!p) return;
-      const statusTxt = p.hasRamp ? "tiene rampa verificada" : "no tiene rampa confirmada";
-      speakText(`${p.name} en ${currentCity}: ${statusTxt}. ${p.detail}`);
-    }
-
-    function speakCitySummary() {
-      const places = customCityData[currentCity] || [];
-      const withRamp = places.filter((p) => p.hasRamp).map((p) => p.name);
-      const withoutRamp = places.filter((p) => !p.hasRamp).map((p) => p.name);
-
-      let msg = `En ${currentCity}, `;
-      msg += withRamp.length
-        ? `tienen rampa verificada: ${withRamp.join(", ")}. `
-        : "aun no hay lugares marcados con rampa verificada. ";
-      msg += withoutRamp.length
-        ? `Sin rampa confirmada o pendiente: ${withoutRamp.join(", ")}.`
-        : "";
-      speakText(msg);
-    }
-
-    function pickSpanishVoice() {
-      if (!("speechSynthesis" in window)) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      return (
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("es-pe")) ||
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("es-419")) ||
-        voices.find((v) => v.lang && v.lang.toLowerCase().startsWith("es")) ||
-        voices[0] ||
-        null
-      );
-    }
-
-    function setLunaTalking(active) {
-      const avatar = document.getElementById("luna-avatar");
-      const badge = document.getElementById("luna-badge");
-      if (avatar) {
-        avatar.classList.toggle("luna-talking", active);
-      }
-      if (badge) {
-        badge.textContent = active ? "Hablando" : "En escucha";
-      }
-    }
-
-    function ensureMicListeningAfterSpeech() {
-      if (!recognition) return;
-      setTimeout(() => {
-        try {
-          if (!recognitionActive) recognition.start();
-        } catch (e) {
-          // Evitar error si ya esta escuchando
-        }
-      }, 300);
-    }
-
-    function speakText(text, saveAsLast = true) {
-      if (!text || !("speechSynthesis" in window)) return;
-      if (saveAsLast) {
-        lastSpokenText = text;
-      }
-      isPaused = false;
-      window.speechSynthesis.cancel();
-
-      const utter = new SpeechSynthesisUtterance(text);
-      const voice = pickSpanishVoice();
-      if (voice) utter.voice = voice;
-      utter.lang = voice && voice.lang ? voice.lang : "es-ES";
-      utter.rate = 1.0;
-      utter.pitch = 1.05;
-
-      utter.onstart = () => {
-        setLunaTalking(true);
-        document.getElementById("voice-status").textContent = "Estado de voz: Leyendo en voz alta...";
-      };
-
-      utter.onend = () => {
-        setLunaTalking(false);
-        document.getElementById("voice-status").textContent = "Estado de voz: Listo. Continua hablando cuando quieras.";
-        ensureMicListeningAfterSpeech();
-      };
-
-      utter.onerror = () => {
-        setLunaTalking(false);
-        document.getElementById("voice-status").textContent = "Estado de voz: Pulsa Activar Voz si el navegador bloqueo el audio.";
-        ensureMicListeningAfterSpeech();
-      };
-
-      window.speechSynthesis.speak(utter);
-    }
-
-    function unlockAndTestVoice() {
-      audioUnlocked = true;
-      speakText("Voz activada. Puedes hablar despacio haciendo pausas y decir enviar cuando termines, o usar lee, pausa, continua, para y repetir.", false);
-    }
-
-    function readCurrentFocus() {
-      const text = document.getElementById("text-movilidad").textContent.trim();
-      speakText(text, true);
-    }
-
-    function pauseSpeech() {
-      if ("speechSynthesis" in window && window.speechSynthesis.speaking) {
-        window.speechSynthesis.pause();
-        isPaused = true;
-        setLunaTalking(false);
-        document.getElementById("voice-status").textContent = "Estado de voz: En pausa.";
-      }
-    }
-
-    function resumeSpeech() {
-      if ("speechSynthesis" in window) {
-        if (isPaused && window.speechSynthesis.paused) {
-          window.speechSynthesis.resume();
-          isPaused = false;
-          setLunaTalking(true);
-          document.getElementById("voice-status").textContent = "Estado de voz: Continuando lectura...";
-        } else if (lastSpokenText) {
-          speakText(lastSpokenText, false);
-        }
-      }
-    }
-
-    function stopSpeech() {
-      if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-        isPaused = false;
-        setLunaTalking(false);
-        document.getElementById("voice-status").textContent = "Estado de voz: Detenido.";
-      }
-    }
-
-    function repeatLastSpeech() {
-      if (lastSpokenText) {
-        speakText(lastSpokenText, false);
-      } else {
-        readCurrentFocus();
-      }
-    }
-
-    function runInitialLunaGreetingOnce() {
-      if (initialGreetingDone) return;
-      initialGreetingDone = true;
-      const greeting = "Hola, soy Luna. Estoy aqui para ayudarte con discapacidad fisica, rampas por ciudad, lectura por voz y seguimiento de ojos y cara.";
-      appendLunaMessage("Luna", greeting, false);
-      speakText(greeting, false);
-    }
-
-    function appendLunaMessage(sender, text, speakReply = true) {
-      const chat = document.getElementById("luna-chat");
-      if (!chat) return;
-      const bubble = document.createElement("div");
-      const isUser = sender === "Tu";
-      bubble.className = isUser
-        ? "rounded-xl bg-sky-500/15 px-3 py-2 text-sky-100 border border-sky-400/30"
-        : "rounded-xl bg-purple-500/15 px-3 py-2 text-purple-100 border border-purple-400/30";
-      bubble.innerHTML = `<span class="block text-[11px] font-bold opacity-80">${sender}</span><span>${text}</span>`;
-      chat.appendChild(bubble);
-      chat.scrollTop = chat.scrollHeight;
-
-      if (!isUser && speakReply) {
-        speakText(text, true);
-      }
-    }
-
-    function buildLunaAnswer(question) {
-      const q = question.toLowerCase().trim();
-
-      if (q.includes("ojo") || q.includes("cara") || q.includes("mirada") || q.includes("rostro")) {
-        if (!gazeEnabled) {
-          enableGazeMode();
-        }
-        return "Active el seguimiento de movimiento de ojos y cara. Mueve la mirada o el cursor y mantenlo 1.2 segundos sobre un boton para seleccionarlo.";
-      }
-
-      if (q.includes("parque")) {
-        const places = customCityData[currentCity] || [];
-        const park = places.find((p) => p.type.toLowerCase().includes("parque") || p.name.toLowerCase().includes("parque"));
-        if (park) {
-          return `${park.name} en ${currentCity}: ${park.hasRamp ? "si tiene rampa verificada" : "no tiene rampa confirmada"}. ${park.detail}`;
-        }
-        return `En ${currentCity} aun no tengo un parque registrado con rampa confirmada.`;
-      }
-
-      if (q.includes("hospital") || q.includes("salud") || q.includes("clinica")) {
-        const places = customCityData[currentCity] || [];
-        const hosp = places.find((p) => p.type.toLowerCase().includes("hospital") || p.name.toLowerCase().includes("hospital"));
-        if (hosp) {
-          return `${hosp.name} en ${currentCity}: ${hosp.hasRamp ? "si tiene rampa verificada" : "no tiene rampa confirmada"}. ${hosp.detail}`;
-        }
-        return `En ${currentCity} aun no tengo un hospital registrado con rampa confirmada.`;
-      }
-
-      if (q.startsWith("ciudad ") || q.includes("en ciudad")) {
-        const cityPart = q.replace(/.*ciudad\s+/i, "").trim();
-        if (cityPart) {
-          selectCity(cityPart, false);
-          const places = customCityData[currentCity] || [];
-          const verified = places.filter((p) => p.hasRamp).map((p) => p.name);
-          return `Cambie a ${currentCity}. ${verified.length ? "Lugares con rampa verificada: " + verified.join(", ") + "." : "Aun no hay rampas verificadas en este registro."}`;
-        }
-      }
-
-      if (q.includes("rampa") || q.includes("silla de ruedas") || q.includes("sin pies") || q.includes("sin manos")) {
-        const places = customCityData[currentCity] || [];
-        const verified = places.filter((p) => p.hasRamp).map((p) => p.name);
-        return `En ${currentCity}, los lugares con rampa verificada son: ${verified.length ? verified.join(", ") : "ninguno registrado aun"}. Revisa siempre la entrada antes de ir.`;
-      }
-
-      return `Entendi tu mensaje sobre "${question}". En ${currentCity} puedes revisar rampas de parques y hospitales, pedir que lea la pagina o activar el seguimiento de ojos y cara.`;
-    }
-
-    function askLuna(question) {
-      const clean = (question || "").trim();
-      if (!clean) return;
-      appendLunaMessage("Tu", clean, false);
-      const reply = buildLunaAnswer(clean);
-      appendLunaMessage("Luna", reply, true);
-    }
-
-    function handleLunaSubmit(event) {
-      event.preventDefault();
-      const input = document.getElementById("luna-input");
-      if (!input || !input.value.trim()) return;
-      const text = input.value.trim();
-      input.value = "";
-      askLuna(text);
-    }
-
-    function updateDraftPreview() {
-      const preview = document.getElementById("voice-draft-preview");
-      const input = document.getElementById("luna-input");
-      const combined = voiceDraftParts.join(" ").trim();
-      if (input) input.value = combined;
-      if (preview) {
-        preview.textContent = combined
-          ? `${combined} (se enviara solo tras pausa o al decir "enviar")`
-          : "Esperando tu voz...";
-      }
-    }
-
-    function flushVoiceDraftNow() {
-      if (voiceSendTimer) {
-        clearTimeout(voiceSendTimer);
-        voiceSendTimer = null;
-      }
-      const combined = voiceDraftParts.join(" ").trim();
-      voiceDraftParts = [];
-      updateDraftPreview();
-      if (combined) {
-        const cleanedForLuna = combined.replace(/^luna,?\s*/i, "").trim();
-        askLuna(cleanedForLuna || combined);
-      }
-    }
-
-    function scheduleVoiceDraftSend() {
-      if (voiceSendTimer) clearTimeout(voiceSendTimer);
-      voiceSendTimer = setTimeout(() => {
-        flushVoiceDraftNow();
-      }, VOICE_PAUSE_SEND_MS);
-    }
-
-    function initVoiceRecognition() {
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      const micLabel = document.getElementById("mic-status");
-      if (!SpeechRec) {
-        if (micLabel) micLabel.textContent = "Microfono: No soportado en este navegador.";
+    function bucleRostroYPestanas() {
+      const video = document.getElementById("video-rostro");
+      if (!window.__lunaEstadoCamara || !faceLandmarker || !video || video.readyState < 2) {
+        if (window.__lunaEstadoCamara) requestAnimationFrame(bucleRostroYPestanas);
         return;
       }
 
-      recognition = new SpeechRec();
-      recognition.lang = "es-PE";
-      recognition.continuous = true;
-      recognition.interimResults = false;
+      const resultado = faceLandmarker.detectForVideo(video, performance.now());
+      if (resultado && resultado.faceLandmarks && resultado.faceLandmarks.length > 0) {
+        const landmarks = resultado.faceLandmarks[0];
+        const nariz = landmarks[1];
+        const ahora = Date.now();
 
-      recognition.onstart = () => {
-        recognitionActive = true;
-        if (micLabel) micLabel.textContent = "Microfono: Escuchando...";
-      };
-
-      recognition.onresult = (event) => {
-        const lastIndex = event.results.length - 1;
-        const transcript = event.results[lastIndex][0].transcript.trim();
-        const lower = transcript.toLowerCase();
-
-        if (!voiceDraftParts.length) {
-          if (lower === "lee" || lower === "leer") {
-            readCurrentFocus();
-            return;
-          }
-          if (lower === "pausa" || lower === "pausar") {
-            pauseSpeech();
-            return;
-          }
-          if (lower === "continua" || lower === "continuar") {
-            resumeSpeech();
-            return;
-          }
-          if (lower === "para" || lower === "parar" || lower === "detener") {
-            stopSpeech();
-            return;
-          }
-          if (lower === "repetir" || lower === "repite") {
-            repeatLastSpeech();
-            return;
-          }
-          if (lower.includes("ojos y cara") || lower === "mirada" || lower === "ojos" || lower === "cara") {
-            enableGazeMode();
-            speakText("Seguimiento de movimiento de ojos y cara activado.", true);
-            return;
+        if (nariz && ahora - ultimoGiroCabeza > 120) {
+          const xPantalla = (1 - nariz.x) * window.innerWidth;
+          const yPantalla = nariz.y * window.innerHeight;
+          if (Math.abs(nariz.x - 0.5) > 0.08 || Math.abs(nariz.y - 0.5) > 0.08) {
+            ultimoGiroCabeza = ahora;
+            if (typeof window.__lunaProcesarPunto === "function") {
+              window.__lunaProcesarPunto(xPantalla, yPantalla);
+            }
           }
         }
 
-        if (lower === "enviar" || lower === "listo" || lower === "mandar") {
-          flushVoiceDraftNow();
+        if (resultado.faceBlendshapes && resultado.faceBlendshapes.length > 0) {
+          const cats = resultado.faceBlendshapes[0].categories;
+          const blinkL = cats.find((c) => c.categoryName === "eyeBlinkLeft")?.score || 0;
+          const blinkR = cats.find((c) => c.categoryName === "eyeBlinkRight")?.score || 0;
+          const cerrados = blinkL > 0.65 && blinkR > 0.65;
+
+          if (cerrados) {
+            if (!ojosCerradosDesde) ojosCerradosDesde = ahora;
+            if (ahora - ojosCerradosDesde >= 500 && ahora - ultimoDisparoPestana > 1800) {
+              ultimoDisparoPestana = ahora;
+              ojosCerradosDesde = 0;
+              if (typeof window.__lunaAccionPestanas === "function") {
+                window.__lunaAccionPestanas();
+              }
+            }
+          } else {
+            ojosCerradosDesde = 0;
+          }
+        }
+      }
+
+      requestAnimationFrame(bucleRostroYPestanas);
+    }
+
+    window.__lunaIniciarRostro = inicializarMediaPipeRostro;
+    window.addEventListener("DOMContentLoaded", () => {
+      setTimeout(() => {
+        if (window.__lunaEstadoCamara) inicializarMediaPipeRostro();
+      }, 900);
+    });
+  </script>
+
+  <!-- Lógica principal unificada para computadora, tablet y celular -->
+  <script>
+    const estado = {
+      luna: true,
+      voz: true,
+      camara: true,
+      apoyo: "integral",
+      edad: "adultos"
+    };
+    window.__lunaEstadoCamara = true;
+
+    let ciudadActualNombre = "Satipo";
+    let lugaresActuales = [];
+    let lugarEnfocadoId = "";
+    let lugarSeleccionadoId = "";
+    let ultimaRespuestaLuna =
+      "Hola, soy Luna, ¿en qué te puedo ayudar? Estoy lista en computadora, tablet y celular para niños, adolescentes y adultos. Te muestro dónde hay rampas seguras, dónde estás o a qué ciudad viajas.";
+
+    let reconocimiento = null;
+    let camaraWebgazerLista = false;
+    let fraseAcumulada = "";
+    let timerEsperaHabla = null;
+    const ESPERA_HABLA_LENTA_MS = 3500;
+
+    const TIEMPO_FIJACION = 1500;
+    let elemFijado = null;
+    let tiempoInicio = 0;
+    let timerFijacion = null;
+    let ultimoLeido = "";
+
+    const mapa = L.map("mapa").setView([-11.2538, -74.6382], 15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap"
+    }).addTo(mapa);
+
+    let capaMarcadores = L.layerGroup().addTo(mapa);
+    let marcadores = {};
+
+    function detectarTipoDispositivo() {
+      const ua = navigator.userAgent || "";
+      const ancho = window.innerWidth;
+      let tipo = "Computadora";
+      if (/Mobi|Android.*Mobile|iPhone/i.test(ua) || ancho < 640) {
+        tipo = "Celular";
+      } else if (/iPad|Tablet|Android(?!.*Mobile)/i.test(ua) || (ancho >= 640 && ancho < 1024)) {
+        tipo = "Tablet";
+      }
+      document.getElementById("texto-dispositivo").textContent = tipo;
+      return tipo;
+    }
+
+    function cambiarEdad(nuevaEdad) {
+      estado.edad = nuevaEdad;
+      document.querySelectorAll(".btn-edad").forEach((b) => {
+        b.classList.toggle("activa", b.dataset.edad === nuevaEdad);
+      });
+      const etiquetas = { ninos: "Niños", adolescentes: "Adolescentes", adultos: "Adultos" };
+      document.getElementById("texto-edad-actual").textContent = etiquetas[nuevaEdad];
+
+      if (nuevaEdad === "ninos") {
+        decirLuna("¡Hola! Soy Luna, tu amiga y guía. Toca o mira un lugar y te enseño caminos con rampa sin escalones.", true, false);
+      } else if (nuevaEdad === "adolescentes") {
+        decirLuna("¡Hola! Soy Luna. Dime o elige dónde quieres ir y te muestro en el mapa los accesos con rampa.", true, false);
+      } else {
+        decirLuna("Hola, soy Luna, ¿en qué te puedo ayudar? Con calma te indico dónde hay rampas, dónde estás o a qué ciudad viajas.", true, false);
+      }
+    }
+
+    function hablar(texto, repetir = false) {
+      if (!estado.luna || !estado.voz || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const avatar = document.getElementById("avatar-luna");
+      const frase = repetir ? `Repito con calma: ${texto}` : texto;
+      const msg = new SpeechSynthesisUtterance(frase);
+      msg.lang = "es-PE";
+      msg.rate = estado.apoyo === "visual" ? 0.85 : estado.edad === "ninos" ? 0.9 : 0.94;
+      msg.pitch = estado.edad === "ninos" ? 1.15 : 1.06;
+
+      msg.onstart = () => avatar.classList.add("hablando");
+      msg.onend = () => avatar.classList.remove("hablando");
+      msg.onerror = () => avatar.classList.remove("hablando");
+
+      window.speechSynthesis.speak(msg);
+    }
+
+    function decirLuna(texto, hablarTexto = true, repetir = false) {
+      if (!estado.luna) {
+        document.getElementById("respuesta-luna").innerHTML =
+          `<strong>🌙 Luna (Desactivada):</strong> El asistente Luna está apagado.`;
+        document.getElementById("avatar-luna").classList.remove("hablando");
+        return;
+      }
+      ultimaRespuestaLuna = texto;
+      document.getElementById("respuesta-luna").innerHTML = `<strong>🌙 Luna:</strong> ${texto}`;
+      if (hablarTexto) hablar(texto, repetir);
+    }
+
+    function elegirApoyo(modo) {
+      estado.apoyo = modo;
+      document.body.classList.toggle("modo-visual", modo === "visual");
+      document.querySelectorAll(".tarjeta-apoyo").forEach((t) => {
+        t.classList.toggle("activo", t.dataset.apoyo === modo);
+      });
+
+      if (modo === "integral") {
+        decirLuna("Apoyo motor y sin manos activo: te indico rampas, rutas sin escalones y selección por mirada o voz.");
+      } else if (modo === "habla_lenta") {
+        decirLuna("Apoyo para habla lenta activo: espero con calma 3.5 segundos antes de enviar tu frase y repito cuando quieras.");
+      } else if (modo === "visual") {
+        decirLuna("Apoyo visual activo: letra grande, alto contraste y lectura de voz pausada.");
+      }
+    }
+
+    function renderizarLugares(lista, nombreCiudad) {
+      lugaresActuales = lista;
+      capaMarcadores.clearLayers();
+      marcadores = {};
+
+      const grid = document.getElementById("lugares-grid");
+      grid.innerHTML = "";
+
+      lista.forEach((l, idx) => {
+        if (idx === 0) {
+          lugarEnfocadoId = l.id;
+          lugarSeleccionadoId = l.id;
+        }
+
+        const card = document.createElement("div");
+        card.className = "tarjeta-lugar objeto-mirada" + (idx === 0 ? " elegido" : "");
+        card.dataset.lugar = l.id;
+        card.innerHTML = `
+          <h3>${l.nombre}</h3>
+          <p>${l.rampa}</p>
+          <span class="rampa-tag">♿ ${nombreCiudad}</span>
+          <div class="barra-fijacion"></div>
+        `;
+        card.addEventListener("click", () => {
+          lugarEnfocadoId = l.id;
+          seleccionarLugar(l.id, true);
+        });
+        grid.appendChild(card);
+
+        const m = L.marker(l.coords)
+          .addTo(capaMarcadores)
+          .bindPopup(`<b>${l.nombre}</b><br>${l.rampa}`);
+        m.on("click", () => {
+          lugarEnfocadoId = l.id;
+          seleccionarLugar(l.id, false);
+        });
+        marcadores[l.id] = m;
+      });
+
+      if (lista.length > 0) {
+        const primero = lista[0];
+        document.getElementById("info-mapa").innerHTML =
+          `<strong>📍 ${primero.nombre}:</strong> ${primero.rampa}. ${primero.detalle}`;
+      }
+    }
+
+    function seleccionarLugar(id, hablarTexto = true) {
+      const lugar = lugaresActuales.find((l) => l.id === id);
+      if (!lugar) return;
+      lugarSeleccionadoId = id;
+
+      document.querySelectorAll(".tarjeta-lugar").forEach((c) => {
+        c.classList.toggle("elegido", c.dataset.lugar === id);
+      });
+
+      mapa.setView(lugar.coords, 16);
+      if (marcadores[id]) marcadores[id].openPopup();
+
+      const mensaje =
+        estado.edad === "ninos"
+          ? `En ${ciudadActualNombre}, ${lugar.nombre} tiene camino con rampa para pasar sin gradas.`
+          : `En ${ciudadActualNombre}, ${lugar.nombre}: ${lugar.rampa.toLowerCase()}. ${lugar.detalle}`;
+
+      decirLuna(mensaje, hablarTexto, false);
+      document.getElementById("info-mapa").innerHTML =
+        `<strong>📍 ${lugar.nombre}:</strong> ${lugar.rampa}. ${lugar.detalle}`;
+    }
+
+    function leerORepetir() {
+      decirLuna(ultimaRespuestaLuna, true, true);
+    }
+
+    function confirmarEnfocado() {
+      seleccionarLugar(lugarEnfocadoId, true);
+    }
+
+    function mostrarEnMapa() {
+      const lugar = lugaresActuales.find((l) => l.id === lugarSeleccionadoId) || lugaresActuales[0];
+      if (!lugar) return;
+      mapa.setView(lugar.coords, 16);
+      if (marcadores[lugar.id]) marcadores[lugar.id].openPopup();
+      decirLuna(
+        `En el mapa de ${ciudadActualNombre} ubiqué ${lugar.nombre}. ${lugar.rampa}.`,
+        true,
+        false
+      );
+    }
+
+    function extraerCiudadDeFrase(texto) {
+      const limpio = texto.replace(/[¿?¡!.,]/g, " ").replace(/\s+/g, " ").trim();
+      const match = limpio.match(
+        /(?:viajar a|voy a|ir a|estoy en|en la ciudad de|ciudad de|rampas en|accesibilidad en|en)\s+([a-záéíóúñ\s]{3,35})/i
+      );
+      if (match && match[1]) {
+        const candidato = match[1]
+          .replace(/\b(por favor|donde|dónde|hay|rampas|accesibilidad|para|silla|de|ruedas)\b/gi, "")
+          .trim();
+        if (candidato.length >= 3) return candidato;
+      }
+      return limpio;
+    }
+
+    async function cargarPuntosCercanos(lat, lon, nombreCiudad, etiquetaBase) {
+      const overpassQuery = `
+        [out:json][timeout:10];
+        (
+          node(around:2500,${lat},${lon})["wheelchair"="yes"];
+          way(around:2500,${lat},${lon})["wheelchair"="yes"];
+          node(around:2500,${lat},${lon})["ramp"="yes"];
+        );
+        out center 6;
+      `;
+
+      let puntos = [];
+      try {
+        const ovResp = await fetch("https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          body: overpassQuery
+        });
+        const ovData = await ovResp.json();
+        if (ovData && Array.isArray(ovData.elements)) {
+          puntos = ovData.elements
+            .filter((el) => el.lat || (el.center && el.center.lat))
+            .slice(0, 4)
+            .map((el, i) => ({
+              id: `osm_${i}`,
+              nombre: el.tags && el.tags.name ? el.tags.name : `Acceso adaptado #${i + 1} (${nombreCiudad})`,
+              coords: [el.lat || el.center.lat, el.lon || el.center.lon],
+              rampa: "Registrado con acceso para silla de ruedas / rampa en el mapa",
+              detalle: `Ubicado en ${nombreCiudad} con etiqueta de accesibilidad verificada.`
+            }));
+        }
+      } catch (e) {}
+
+      if (puntos.length === 0) {
+        puntos = [
+          {
+            id: "ref_1",
+            nombre: `${etiquetaBase} en ${nombreCiudad}`,
+            coords: [lat, lon],
+            rampa: "Zona principal — revisar rampas en cruces y veredas rebajadas",
+            detalle: `Ubicado en ${nombreCiudad}, donde suelen concentrarse rutas peatonales y accesos públicos.`
+          },
+          {
+            id: "ref_2",
+            nombre: `Servicios y Salud (${nombreCiudad})`,
+            coords: [lat + 0.002, lon + 0.002],
+            rampa: "Área de atención pública, centros de salud y accesos de primer nivel",
+            detalle: "Facilita ubicar zonas de atención y desplazamientos sin escalones."
+          }
+        ];
+      }
+
+      renderizarLugares(puntos, nombreCiudad);
+      return puntos;
+    }
+
+    async function buscarCiudadEnMapa(consultaCiudad) {
+      const nombreBuscado = extraerCiudadDeFrase(consultaCiudad);
+      if (!nombreBuscado) return;
+
+      decirLuna(`Buscando ${nombreBuscado} y sus puntos con rampas en el mapa...`, true, false);
+
+      try {
+        const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(nombreBuscado)}`;
+        const geoResp = await fetch(geoUrl, { headers: { "Accept-Language": "es" } });
+        const geoData = await geoResp.json();
+
+        if (!geoData || geoData.length === 0) {
+          decirLuna(
+            `No encontré "${nombreBuscado}". Intenta decir o escribir el nombre de la ciudad, por ejemplo: Satipo, Lima, Huancayo o Cusco.`,
+            true,
+            false
+          );
           return;
         }
 
-        const strippedSend = transcript.replace(/\b(enviar|listo|mandar)\b[.!?]*$/i, "").trim();
-        if (strippedSend) {
-          voiceDraftParts.push(strippedSend);
-          updateDraftPreview();
-        }
+        const lat = parseFloat(geoData[0].lat);
+        const lon = parseFloat(geoData[0].lon);
+        const nombreCorto = geoData[0].display_name.split(",")[0];
+        ciudadActualNombre = nombreCorto;
 
-        if (/\b(enviar|listo|mandar)\b/i.test(lower)) {
-          flushVoiceDraftNow();
-        } else {
-          scheduleVoiceDraftSend();
-        }
-      };
+        document.getElementById("titulo-mapa").textContent = `🗺️ Mapa de Rampas — ${nombreCorto}`;
+        document.getElementById("texto-ciudad-actual").textContent = geoData[0].display_name;
+        mapa.setView([lat, lon], 15);
 
-      recognition.onerror = () => {
-        recognitionActive = false;
-        if (micLabel) micLabel.textContent = "Microfono: Permite el acceso o usa texto.";
-      };
+        const puntos = await cargarPuntosCercanos(lat, lon, nombreCorto, "Centro / Plaza");
+        const nombres = puntos.map((p) => p.nombre).join(", ");
+        decirLuna(
+          `Ya ubiqué ${nombreCorto} en el mapa. Puntos disponibles: ${nombres}. Toca o mira cualquiera para verlo de cerca.`,
+          true,
+          false
+        );
+      } catch (e) {
+        decirLuna("No pude conectar con el servicio de mapas en este momento.", true, false);
+      }
+    }
 
-      recognition.onend = () => {
-        recognitionActive = false;
-        if (!recognition) return;
-        setTimeout(() => {
+    function detectarUbicacionActual() {
+      if (!navigator.geolocation) {
+        decirLuna("Este dispositivo no permite detectar la ubicación GPS automáticamente.", true, false);
+        return;
+      }
+      decirLuna("Revisando dónde estás ahora para ubicar rampas cerca de tu posición...", true, false);
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          let ciudadDetectada = "Tu ubicación actual";
+
           try {
-            if (!recognitionActive) recognition.start();
-          } catch (e) {
-            // Evitar error si ya inicio
-          }
-        }, 450);
-      };
+            const revUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`;
+            const revResp = await fetch(revUrl, { headers: { "Accept-Language": "es" } });
+            const revData = await revResp.json();
+            if (revData && revData.address) {
+              ciudadDetectada =
+                revData.address.city ||
+                revData.address.town ||
+                revData.address.village ||
+                revData.address.county ||
+                ciudadDetectada;
+              document.getElementById("texto-ciudad-actual").textContent = revData.display_name || ciudadDetectada;
+            }
+          } catch (e) {}
+
+          ciudadActualNombre = ciudadDetectada;
+          document.getElementById("titulo-mapa").textContent = `🗺️ Mapa de Rampas — ${ciudadDetectada}`;
+          mapa.setView([lat, lon], 16);
+
+          const puntos = await cargarPuntosCercanos(lat, lon, ciudadDetectada, "Tu ubicación actual");
+          const nombres = puntos.map((p) => p.nombre).join(", ");
+          decirLuna(
+            `Estás en ${ciudadDetectada}. Te ubiqué en el mapa y encontré: ${nombres}.`,
+            true,
+            false
+          );
+        },
+        () => {
+          decirLuna("No se pudo obtener el permiso de ubicación. Puedes decir o escribir el nombre de la ciudad.", true, false);
+        }
+      );
+    }
+
+    function procesarConsulta(textoConsulta) {
+      const q = (textoConsulta || "").toLowerCase().trim();
+      if (!q) return;
+
+      if (q.includes("repite") || q.includes("repetir") || q.includes("otra vez")) {
+        leerORepetir();
+        return;
+      }
+
+      if (q.includes("dónde estoy") || q.includes("donde estoy") || q.includes("mi ubicación") || q.includes("mi ubicacion")) {
+        detectarUbicacionActual();
+        return;
+      }
+
+      const coincidente = lugaresActuales.find((l) =>
+        q.split(" ").some((pal) => pal.length > 4 && l.nombre.toLowerCase().includes(pal))
+      );
+      if (coincidente && !q.includes("viajar") && !q.includes("ciudad")) {
+        seleccionarLugar(coincidente.id, true);
+        return;
+      }
+
+      buscarCiudadEnMapa(textoConsulta);
+    }
+
+    function enviarFraseActual() {
+      clearTimeout(timerEsperaHabla);
+      const input = document.getElementById("input-pregunta");
+      const texto = (fraseAcumulada || input.value || "").trim();
+      fraseAcumulada = "";
+      if (texto) procesarConsulta(texto);
+    }
+
+    function alternarSistema(tipo) {
+      estado[tipo] = !estado[tipo];
+      actualizarBotonesEstado();
+
+      if (tipo === "camara") {
+        window.__lunaEstadoCamara = estado.camara;
+        if (estado.camara) {
+          iniciarWebgazer();
+          if (typeof window.__lunaIniciarRostro === "function") window.__lunaIniciarRostro();
+        } else {
+          detenerWebgazer();
+          if (typeof window.__lunaDetenerRostro === "function") window.__lunaDetenerRostro();
+        }
+      } else if (tipo === "voz") {
+        if (estado.voz) iniciarVozPaciente();
+        else detenerVozPaciente();
+      } else if (tipo === "luna") {
+        if (estado.luna) {
+          decirLuna("Hola, soy Luna, ¿en qué te puedo ayudar? Ya estoy activa.", true, false);
+        } else {
+          window.speechSynthesis.cancel();
+          decirLuna("", false, false);
+        }
+      }
+    }
+
+    function actualizarBotonesEstado() {
+      const bLuna = document.getElementById("toggle-luna");
+      const bVoz = document.getElementById("toggle-voz");
+      const bCam = document.getElementById("toggle-camara");
+
+      bLuna.textContent = `🌙 Asistente Luna: ${estado.luna ? "ON" : "OFF"}`;
+      bLuna.classList.toggle("apagado", !estado.luna);
+
+      bVoz.textContent = `🎙️ Voz: ${estado.voz ? "ON" : "OFF"}`;
+      bVoz.classList.toggle("apagado", !estado.voz);
+
+      bCam.textContent = `📷 Cámara / Ojos / Cara: ${estado.camara ? "ON" : "OFF"}`;
+      bCam.classList.toggle("apagado", !estado.camara);
+    }
+
+    function iniciarWebgazer() {
+      if (!estado.camara || typeof webgazer === "undefined") return;
+      try {
+        webgazer
+          .setGazeListener((data) => {
+            if (!data || !estado.camara) return;
+            procesarMirada(data.x, data.y);
+          })
+          .begin();
+        webgazer.showVideoPreview(true).showPredictionPoints(false);
+        camaraWebgazerLista = true;
+      } catch (e) {}
+    }
+
+    function detenerWebgazer() {
+      document.getElementById("indicador-mirada").style.display = "none";
+      if (typeof webgazer !== "undefined" && camaraWebgazerLista) {
+        try {
+          webgazer.pause();
+          webgazer.showVideoPreview(false);
+        } catch (e) {}
+      }
+    }
+
+    function iniciarVozPaciente() {
+      if (!estado.voz) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
 
       try {
-        recognition.start();
-      } catch (e) {
-        if (micLabel) micLabel.textContent = "Microfono: Toca la pantalla para iniciar.";
-      }
-    }
+        reconocimiento = new SR();
+        reconocimiento.lang = "es-PE";
+        reconocimiento.continuous = true;
+        reconocimiento.interimResults = true;
 
-    function updateGazeDiagnostics(x, y, percent, targetName) {
-      const coordsEl = document.getElementById("gaze-coords");
-      const targetEl = document.getElementById("gaze-target-label");
-      if (coordsEl) {
-        coordsEl.textContent = `Puntero: X=${Math.round(x)}, Y=${Math.round(y)} | Fijacion: ${Math.round(percent)}%`;
-      }
-      if (targetEl) {
-        targetEl.textContent = `Objetivo: ${targetName || "Ninguno"}`;
-      }
-    }
-
-    function updateGazePointer(x, y) {
-      gazeX = Math.max(12, Math.min(window.innerWidth - 12, x));
-      gazeY = Math.max(12, Math.min(window.innerHeight - 12, y));
-
-      const cursor = document.getElementById("gaze-cursor");
-      const ring = document.getElementById("gaze-ring");
-      if (!cursor || !ring || !gazeEnabled) return;
-
-      cursor.style.left = `${gazeX}px`;
-      cursor.style.top = `${gazeY}px`;
-
-      const elUnder = document.elementFromPoint(gazeX, gazeY);
-      const actionable = elUnder ? elUnder.closest("button, a, input") : null;
-
-      if (actionable && actionable !== document.getElementById("luna-input")) {
-        if (hoveredTarget !== actionable) {
-          hoveredTarget = actionable;
-          dwellStartTime = performance.now();
-          dwellTriggered = false;
-        }
-        const elapsed = performance.now() - dwellStartTime;
-        const progress = Math.min(1, elapsed / DWELL_DURATION_MS);
-        ring.style.setProperty("--dwell-deg", `${progress * 360}deg`);
-        const label = (actionable.textContent || actionable.getAttribute("aria-label") || "Control").trim().slice(0, 32);
-        updateGazeDiagnostics(gazeX, gazeY, progress * 100, label);
-
-        if (progress >= 1 && !dwellTriggered) {
-          dwellTriggered = true;
-          actionable.click();
-          dwellStartTime = performance.now();
-          dwellTriggered = false;
-          ring.style.setProperty("--dwell-deg", "0deg");
-        }
-      } else {
-        hoveredTarget = null;
-        dwellStartTime = 0;
-        dwellTriggered = false;
-        ring.style.setProperty("--dwell-deg", "0deg");
-        updateGazeDiagnostics(gazeX, gazeY, 0, "Ninguno");
-      }
-    }
-
-    async function enableGazeMode() {
-      gazeEnabled = true;
-      const cursor = document.getElementById("gaze-cursor");
-      const btn = document.getElementById("toggle-gaze-btn");
-      const status = document.getElementById("gaze-status");
-      const video = document.getElementById("gaze-video");
-      const canvas = document.getElementById("gaze-canvas");
-
-      if (cursor) cursor.classList.add("active");
-      if (btn) btn.textContent = "Ojos y Cara: ON";
-      if (status) status.textContent = "Activo: mueve la mirada o el cursor y manten 1.2 s sobre un boton.";
-
-      let prevFrame = null;
-      let smoothX = gazeX;
-      let smoothY = gazeY;
-
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        try {
-          cameraStream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: "user", width: 240, height: 180 },
-            audio: false
-          });
-          if (video) {
-            video.srcObject = cameraStream;
-            video.classList.remove("hidden");
-          }
-          if (status) status.textContent = "Camara activa: detectando movimiento de cara y ojos (fijacion 1.2 s).";
-        } catch (err) {
-          if (status) status.textContent = "Sin camara o permiso denegado: usa movimiento de cursor/puntero con fijacion de 1.2 s.";
-        }
-      }
-
-      const loopGaze = () => {
-        if (!gazeEnabled) return;
-
-        if (cameraStream && video && video.readyState >= 2 && canvas) {
-          const w = 80;
-          const h = 60;
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(video, 0, 0, w, h);
-          const frame = ctx.getImageData(0, 0, w, h).data;
-
-          if (prevFrame) {
-            let sumX = 0;
-            let sumY = 0;
-            let count = 0;
-            for (let y = 0; y < h; y++) {
-              for (let x = 0; x < w; x++) {
-                const idx = (y * w + x) * 4;
-                const diff =
-                  Math.abs(frame[idx] - prevFrame[idx]) +
-                  Math.abs(frame[idx + 1] - prevFrame[idx + 1]) +
-                  Math.abs(frame[idx + 2] - prevFrame[idx + 2]);
-                if (diff > 55) {
-                  sumX += (w - 1 - x) / w;
-                  sumY += y / h;
-                  count++;
-                }
-              }
-            }
-            if (count > 25) {
-              const targetX = (sumX / count) * window.innerWidth;
-              const targetY = (sumY / count) * window.innerHeight;
-              smoothX = smoothX * 0.72 + targetX * 0.28;
-              smoothY = smoothY * 0.72 + targetY * 0.28;
-              updateGazePointer(smoothX, smoothY);
+        reconocimiento.onresult = (event) => {
+          if (!estado.voz || !estado.luna) return;
+          let parcial = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+              fraseAcumulada = (fraseAcumulada + " " + event.results[i][0].transcript).trim();
+            } else {
+              parcial += event.results[i][0].transcript;
             }
           }
-          prevFrame = new Uint8ClampedArray(frame);
-        }
 
-        gazeRafId = requestAnimationFrame(loopGaze);
-      };
+          const mostrado = (fraseAcumulada + " " + parcial).trim();
+          document.getElementById("input-pregunta").value = mostrado;
+          document.getElementById("borrador-voz").innerHTML =
+            `🐢 <strong>Escuchando con calma:</strong> "${mostrado || "..."}" — Luna espera 3.5s sin cortarte.`;
 
-      gazeRafId = requestAnimationFrame(loopGaze);
+          clearTimeout(timerEsperaHabla);
+          timerEsperaHabla = setTimeout(() => {
+            if (fraseAcumulada.trim()) {
+              const enviar = fraseAcumulada.trim();
+              fraseAcumulada = "";
+              procesarConsulta(enviar);
+            }
+          }, ESPERA_HABLA_LENTA_MS);
+        };
+
+        reconocimiento.start();
+      } catch (e) {}
     }
 
-    function disableGazeMode() {
-      gazeEnabled = false;
-      const cursor = document.getElementById("gaze-cursor");
-      const btn = document.getElementById("toggle-gaze-btn");
-      const status = document.getElementById("gaze-status");
-      const video = document.getElementById("gaze-video");
-
-      if (cursor) cursor.classList.remove("active");
-      if (btn) btn.textContent = "Ojos y Cara: OFF";
-      if (status) status.textContent = "Inactivo. Di 'Ojos y cara' o pulsa el boton para activar.";
-      updateGazeDiagnostics(0, 0, 0, "Ninguno");
-
-      if (gazeRafId) {
-        cancelAnimationFrame(gazeRafId);
-        gazeRafId = null;
-      }
-      if (cameraStream) {
-        cameraStream.getTracks().forEach((t) => t.stop());
-        cameraStream = null;
-      }
-      if (video) {
-        video.classList.add("hidden");
-        video.srcObject = null;
-      }
-    }
-
-    function toggleGazeMode() {
-      if (gazeEnabled) {
-        disableGazeMode();
-      } else {
-        enableGazeMode();
-      }
-    }
-
-    async function runGazeVisualDemo() {
-      if (!gazeEnabled) {
-        await enableGazeMode();
-      }
-      const targetBtn = document.getElementById("toggle-gaze-btn");
-      const rect = targetBtn ? targetBtn.getBoundingClientRect() : { left: 260, top: 120, width: 120, height: 40 };
-      const goalX = rect.left + rect.width / 2;
-      const goalY = rect.top + rect.height / 2;
-
-      const startTime = performance.now();
-      const moveMs = 450;
-      const dwellMs = 1200;
-      const startX = gazeX;
-      const startY = gazeY;
-
-      function stepDemo(now) {
-        const elapsed = now - startTime;
-        if (elapsed < moveMs) {
-          const t = elapsed / moveMs;
-          const cx = startX + (goalX - startX) * t;
-          const cy = startY + (goalY - startY) * t;
-          const cursor = document.getElementById("gaze-cursor");
-          if (cursor) {
-            cursor.style.left = `${cx}px`;
-            cursor.style.top = `${cy}px`;
-          }
-          updateGazeDiagnostics(cx, cy, 0, "Desplazando...");
-          requestAnimationFrame(stepDemo);
-        } else if (elapsed < moveMs + dwellMs) {
-          const dProg = Math.min(1, (elapsed - moveMs) / dwellMs);
-          const cursor = document.getElementById("gaze-cursor");
-          const ring = document.getElementById("gaze-ring");
-          if (cursor) {
-            cursor.style.left = `${goalX}px`;
-            cursor.style.top = `${goalY}px`;
-          }
-          if (ring) {
-            ring.style.setProperty("--dwell-deg", `${dProg * 360}deg`);
-          }
-          updateGazeDiagnostics(goalX, goalY, dProg * 100, "Ojos y Cara");
-          requestAnimationFrame(stepDemo);
-        } else {
-          const ring = document.getElementById("gaze-ring");
-          if (ring) ring.style.setProperty("--dwell-deg", "0deg");
-          updateGazeDiagnostics(goalX, goalY, 100, "Activado");
-          speakText("Demostracion de movimiento de mirada y fijacion de 1.2 segundos completada.", true);
-        }
-      }
-
-      requestAnimationFrame(stepDemo);
-    }
-
-    window.addEventListener("mousemove", (e) => {
-      if (gazeEnabled) {
-        updateGazePointer(e.clientX, e.clientY);
-      }
-    });
-
-    window.addEventListener("pointerdown", () => {
-      if (!audioUnlocked) {
-        audioUnlocked = true;
-      }
-      if (recognition && !recognitionActive) {
+    function detenerVozPaciente() {
+      clearTimeout(timerEsperaHabla);
+      window.speechSynthesis.cancel();
+      if (reconocimiento) {
         try {
-          recognition.start();
-        } catch (e) {
-          // Ignorar si ya esta corriendo
-        }
+          reconocimiento.stop();
+        } catch (e) {}
       }
+    }
+
+    function procesarMirada(x, y) {
+      const puntero = document.getElementById("indicador-mirada");
+      puntero.style.display = "block";
+      puntero.style.left = x + "px";
+      puntero.style.top = y + "px";
+
+      const el = document.elementFromPoint(x, y);
+      const objetivo = el ? el.closest(".objeto-mirada") : null;
+
+      if (objetivo && objetivo !== elemFijado) {
+        limpiarFijacion();
+        elemFijado = objetivo;
+        elemFijado.classList.add("fijando");
+        tiempoInicio = Date.now();
+
+        if (objetivo.dataset.lugar) {
+          lugarEnfocadoId = objetivo.dataset.lugar;
+          const lugar = lugaresActuales.find((l) => l.id === lugarEnfocadoId);
+          if (lugar && ultimoLeido !== lugar.nombre) {
+            hablar(lugar.nombre);
+            ultimoLeido = lugar.nombre;
+          }
+        }
+
+        timerFijacion = setInterval(() => {
+          const transcurrido = Date.now() - tiempoInicio;
+          const pct = Math.min((transcurrido / TIEMPO_FIJACION) * 100, 100);
+          const barra = elemFijado.querySelector(".barra-fijacion");
+          if (barra) barra.style.width = pct + "%";
+
+          if (pct >= 100) {
+            const toggle = elemFijado.dataset.toggle;
+            const accion = elemFijado.dataset.accion;
+            const idLugar = elemFijado.dataset.lugar;
+            const ciudadNombre = elemFijado.dataset.ciudadNombre;
+            const apoyo = elemFijado.dataset.apoyo;
+            const edad = elemFijado.dataset.edad;
+            limpiarFijacion();
+
+            if (toggle) alternarSistema(toggle);
+            else if (edad) cambiarEdad(edad);
+            else if (apoyo) elegirApoyo(apoyo);
+            else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre);
+            else if (idLugar) {
+              lugarEnfocadoId = idLugar;
+              seleccionarLugar(idLugar, true);
+            } else if (accion === "gps") detectarUbicacionActual();
+            else if (accion === "enviar_frase") enviarFraseActual();
+            else if (accion === "leer_repetir") leerORepetir();
+            else if (accion === "mirar_elegir") confirmarEnfocado();
+            else if (accion === "ver_mapa") mostrarEnMapa();
+          }
+        }, 50);
+      } else if (!objetivo) {
+        limpiarFijacion();
+        ultimoLeido = "";
+      }
+    }
+
+    function limpiarFijacion() {
+      clearInterval(timerFijacion);
+      if (elemFijado) {
+        elemFijado.classList.remove("fijando");
+        const barra = elemFijado.querySelector(".barra-fijacion");
+        if (barra) barra.style.width = "0%";
+      }
+      elemFijado = null;
+    }
+
+    window.__lunaAccionPestanas = () => {
+      if (elemFijado) {
+        const toggle = elemFijado.dataset.toggle;
+        const accion = elemFijado.dataset.accion;
+        const idLugar = elemFijado.dataset.lugar;
+        const ciudadNombre = elemFijado.dataset.ciudadNombre;
+        const apoyo = elemFijado.dataset.apoyo;
+        const edad = elemFijado.dataset.edad;
+        limpiarFijacion();
+
+        if (toggle) alternarSistema(toggle);
+        else if (edad) cambiarEdad(edad);
+        else if (apoyo) elegirApoyo(apoyo);
+        else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre);
+        else if (idLugar) seleccionarLugar(idLugar, true);
+        else if (accion === "gps") detectarUbicacionActual();
+        else if (accion === "enviar_frase") enviarFraseActual();
+        else if (accion === "leer_repetir") leerORepetir();
+        else if (accion === "mirar_elegir") confirmarEnfocado();
+        else if (accion === "ver_mapa") mostrarEnMapa();
+      } else {
+        leerORepetir();
+      }
+    };
+
+    window.__lunaProcesarPunto = procesarMirada;
+
+    document.addEventListener("mousemove", (e) => {
+      procesarMirada(e.clientX, e.clientY);
     });
 
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.onvoiceschanged = () => {
-        pickSpanishVoice();
-      };
-    }
+    window.addEventListener("resize", () => {
+      detectarTipoDispositivo();
+      mapa.invalidateSize();
+    });
 
     window.addEventListener("DOMContentLoaded", () => {
-      renderCityPlaces();
-      initVoiceRecognition();
-      setTimeout(() => {
-        runInitialLunaGreetingOnce();
-      }, 350);
+      detectarTipoDispositivo();
+      actualizarBotonesEstado();
+      iniciarWebgazer();
+      iniciarVozPaciente();
+      buscarCiudadEnMapa("Satipo, Junín, Perú");
     });
   </script>
 </body>
