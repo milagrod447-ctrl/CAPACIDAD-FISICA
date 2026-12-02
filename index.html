@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luna — Mirada Sube/Baja, Cabeza, Pestañas, Voz y Avatar</title>
+  <title>Luna — Conversación Natural, Rampas en Satipo, Cómo Llegar y Subir/Bajar</title>
 
   <!-- Mapa interactivo con Leaflet -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -39,21 +39,25 @@
       box-sizing: border-box;
     }
 
-    body {
+    html, body {
       margin: 0;
       font-family: system-ui, -apple-system, sans-serif;
       font-size: var(--tamano-base);
       background: var(--fondo);
       color: var(--texto);
+      scroll-behavior: smooth;
+      overflow-x: hidden;
+    }
+
+    body {
       padding: clamp(10px, 2.5vw, 20px);
     }
 
-    /* Guías visuales sutiles para mirar arriba (sube) o abajo (baja) */
     .guia-mirada-borde {
       position: fixed;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       border: 2px solid var(--amarillo);
       color: #fef08a;
       padding: 5px 16px;
@@ -66,23 +70,18 @@
       transition: opacity 0.2s, transform 0.2s, background 0.2s;
     }
 
-    .guia-mirada-borde.arriba {
-      top: 6px;
-    }
-
-    .guia-mirada-borde.abajo {
-      bottom: 6px;
-    }
+    .guia-mirada-borde.arriba { top: 6px; }
+    .guia-mirada-borde.abajo { bottom: 6px; }
 
     .guia-mirada-borde.activa {
       opacity: 1;
-      background: rgba(250, 204, 21, 0.25);
+      background: rgba(250, 204, 21, 0.28);
       transform: translateX(-50%) scale(1.05);
     }
 
     header {
       max-width: 1340px;
-      margin: 18px auto 16px;
+      margin: 22px auto 16px;
       background: var(--panel);
       border: 2px solid var(--borde);
       border-radius: 20px;
@@ -114,9 +113,7 @@
     }
 
     @media (min-width: 900px) {
-      .interruptores {
-        width: auto;
-      }
+      .interruptores { width: auto; }
     }
 
     .btn-control {
@@ -148,10 +145,9 @@
       margin-bottom: 16px;
     }
 
-    /* Avatar único de chica gentil + mensaje */
     .zona-avatar-luna {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 18px;
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(34, 197, 94, 0.14));
       border-left: 6px solid var(--verde);
@@ -163,6 +159,7 @@
     @media (max-width: 680px) {
       .zona-avatar-luna {
         flex-direction: column;
+        align-items: center;
         text-align: center;
       }
     }
@@ -263,17 +260,45 @@
       100% { transform: rotate(10deg); }
     }
 
-    .texto-caja-luna {
+    .zona-chat-luna {
       flex: 1;
-      font-size: clamp(0.98rem, 1.5vw, 1.1rem);
-      line-height: 1.52;
+      width: 100%;
     }
 
-    .texto-caja-luna strong {
+    .historial-chat {
+      max-height: 190px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+      margin-bottom: 8px;
+    }
+
+    .burbuja-luna {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 10px 13px;
+      font-size: 1rem;
+      line-height: 1.5;
+      text-align: left;
+    }
+
+    .burbuja-luna strong {
       color: var(--verde);
-      display: block;
-      margin-bottom: 4px;
-      font-size: 1.15em;
+    }
+
+    .burbuja-usuario {
+      align-self: flex-end;
+      background: rgba(37, 99, 235, 0.3);
+      border: 1px solid rgba(147, 197, 253, 0.45);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-size: 0.94rem;
+      color: #e0f2fe;
+      max-width: 90%;
+      text-align: left;
     }
 
     .barra-edades {
@@ -284,9 +309,7 @@
     }
 
     @media (max-width: 720px) {
-      .barra-edades {
-        grid-template-columns: 1fr;
-      }
+      .barra-edades { grid-template-columns: 1fr; }
     }
 
     .btn-edad {
@@ -352,6 +375,22 @@
       margin-bottom: 14px;
       color: #e2e8f0;
       font-size: 0.94rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-hablar-ahora {
+      background: #0c2742;
+      color: #7dd3fc;
+      border: 1.5px solid var(--celeste);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.86rem;
     }
 
     .zona-pregunta {
@@ -380,9 +419,7 @@
     }
 
     @media (max-width: 820px) {
-      .tres-botones {
-        grid-template-columns: 1fr;
-      }
+      .tres-botones { grid-template-columns: 1fr; }
     }
 
     .boton-luna {
@@ -418,9 +455,7 @@
     }
 
     @media (max-width: 900px) {
-      .grid-apoyos {
-        grid-template-columns: 1fr;
-      }
+      .grid-apoyos { grid-template-columns: 1fr; }
     }
 
     .tarjeta-apoyo {
@@ -446,7 +481,7 @@
 
     .layout {
       max-width: 1340px;
-      margin: 0 auto 24px;
+      margin: 0 auto 28px;
       display: grid;
       grid-template-columns: 1fr;
       gap: 18px;
@@ -557,8 +592,8 @@
 
   <header>
     <div>
-      <h1>🌙 Luna — Mirada Sube/Baja, Cabeza, Pestañas, Voz y Avatar</h1>
-      <p>Todo activo a la vez: mira arriba para subir o abajo para bajar, gira la cabeza, parpadea, habla con calma y explora rampas.</p>
+      <h1>🌙 Luna — Conversación Natural, Rampas en Satipo, Cómo Llegar y Subir/Bajar</h1>
+      <p>Habla con Luna como con una persona, pídele rampas en Satipo o cualquier ciudad, pide cómo llegar y di "subir" o "bajar".</p>
     </div>
 
     <div class="interruptores">
@@ -580,7 +615,7 @@
   <main class="layout">
     <div>
       <section class="panel">
-        <!-- AVATAR ÚNICO CREADO: CHICA GENTIL ANIMADA -->
+        <!-- AVATAR + CHAT CONVERSACIONAL HUMANO -->
         <div class="zona-avatar-luna">
           <div class="marco-avatar" id="avatar-luna">
             <svg id="svg-avatar-chica" viewBox="0 0 144 144" aria-label="Avatar de Luna, chica gentil">
@@ -615,9 +650,12 @@
             </svg>
           </div>
 
-          <div class="texto-caja-luna" id="respuesta-luna">
-            <strong>🌙 Luna:</strong>
-            Hola, soy Luna, ¿en qué te puedo ayudar? Mira arriba para subir o abajo para bajar, mueve la cabeza o los ojos, habla con calma o dime qué ciudad o rampa necesitas.
+          <div class="zona-chat-luna">
+            <div class="historial-chat" id="historial-chat">
+              <div class="burbuja-luna" id="respuesta-luna">
+                <strong>🌙 Luna:</strong> ¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Dime si quieres buscar rampas en Satipo, saber cómo llegar, o subir o bajar.
+              </div>
+            </div>
           </div>
         </div>
 
@@ -637,27 +675,28 @@
           </button>
         </div>
 
-        <!-- UBICACIÓN GPS O CUALQUIER CIUDAD -->
+        <!-- UBICACIÓN GPS O CIUDADES -->
         <div class="barra-ciudades">
           <button class="btn-ciudad btn-gps objeto-mirada" data-accion="gps" onclick="detectarUbicacionActual()">
             📍 ¿Dónde estoy? (GPS)
             <span class="barra-fijacion"></span>
           </button>
-          <button class="btn-ciudad objeto-mirada activa" data-ciudad-nombre="Satipo, Junín, Perú" onclick="buscarCiudadEnMapa('Satipo, Junín, Perú')">🌿 Satipo</button>
-          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Lima, Perú" onclick="buscarCiudadEnMapa('Lima, Perú')">🏙️ Lima</button>
-          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Huancayo, Junín, Perú" onclick="buscarCiudadEnMapa('Huancayo, Junín, Perú')">🏔️ Huancayo</button>
-          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Cusco, Perú" onclick="buscarCiudadEnMapa('Cusco, Perú')">🏛️ Cusco</button>
-          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Arequipa, Perú" onclick="buscarCiudadEnMapa('Arequipa, Perú')">🌋 Arequipa</button>
+          <button class="btn-ciudad objeto-mirada activa" data-ciudad-nombre="Satipo, Junín, Perú" onclick="buscarCiudadEnMapa('Satipo, Junín, Perú', true)">🌿 Satipo</button>
+          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Lima, Perú" onclick="buscarCiudadEnMapa('Lima, Perú', true)">🏙️ Lima</button>
+          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Huancayo, Junín, Perú" onclick="buscarCiudadEnMapa('Huancayo, Junín, Perú', true)">🏔️ Huancayo</button>
+          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Cusco, Perú" onclick="buscarCiudadEnMapa('Cusco, Perú', true)">🏛️ Cusco</button>
+          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Arequipa, Perú" onclick="buscarCiudadEnMapa('Arequipa, Perú', true)">🌋 Arequipa</button>
         </div>
 
         <div class="borrador-habla" id="borrador-voz">
-          👁️🎙️ <strong>Mirada arriba/abajo + cabeza + pestañas + voz:</strong> Mira arriba para subir o abajo para bajar, gira la cabeza para apuntar, cierra los párpados ~0.5s para confirmar o habla con calma.
+          <span>🎙️ <strong>Escucha de voz:</strong> <span id="texto-escucha-vivo">Habla como persona: "Hola Luna", "Búscame rampas en Satipo", "¿Cómo llego?", "Subir" o "Bajar".</span></span>
+          <button type="button" class="btn-hablar-ahora" onclick="activarMicManual()">🎤 Activar / Escuchar ahora</button>
         </div>
 
         <div class="zona-pregunta">
-          <input type="text" id="input-pregunta" placeholder="Ej: Hola / ¿En qué te puedo ayudar? / Baja / Sube / Rampas en Lima..." onkeydown="if(event.key==='Enter'){ enviarFraseActual(); }" />
+          <input type="text" id="input-pregunta" placeholder="Escribe o di: Hola Luna / Búscame rampas en Satipo / ¿Cómo llego? / Subir / Bajar..." onkeydown="if(event.key==='Enter'){ enviarFraseActual(); }" />
           <button class="boton-luna objeto-mirada" data-accion="enviar_frase" onclick="enviarFraseActual()" style="padding:12px 18px;">
-            💬 Preguntar a Luna
+            💬 Hablar con Luna
             <span class="barra-fijacion"></span>
           </button>
         </div>
@@ -666,17 +705,17 @@
         <div class="tres-botones">
           <button class="boton-luna objeto-mirada" data-accion="leer_repetir" onclick="leerORepetir()">
             🔊 Luna: Leer / Repetir
-            <small>Lee y repite claro para recordar</small>
+            <small>Repite lo que te dije en voz alta</small>
             <span class="barra-fijacion"></span>
           </button>
           <button class="boton-luna objeto-mirada" data-accion="bajar_pagina" onclick="desplazarPagina('bajar', true)">
             ⬇️ Bajar Página
-            <small>Mira abajo o di "baja"</small>
+            <small>Di "bajar" o mira abajo</small>
             <span class="barra-fijacion"></span>
           </button>
           <button class="boton-luna objeto-mirada" data-accion="subir_pagina" onclick="desplazarPagina('subir', true)">
             ⬆️ Subir Página
-            <small>Mira arriba o di "sube"</small>
+            <small>Di "subir" o mira arriba</small>
             <span class="barra-fijacion"></span>
           </button>
         </div>
@@ -690,7 +729,7 @@
           </div>
           <div class="tarjeta-apoyo objeto-mirada" data-apoyo="habla_lenta" onclick="elegirApoyo('habla_lenta')">
             <strong>🐢 Habla lenta / Pausas largas</strong>
-            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">Espera paciente de 3.5s antes de responder y repetición fácil.</div>
+            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">Espera paciente antes de responder y repetición fácil.</div>
             <div class="barra-fijacion"></div>
           </div>
           <div class="tarjeta-apoyo objeto-mirada" data-apoyo="visual" onclick="elegirApoyo('visual')">
@@ -703,17 +742,17 @@
         <div class="grid-lugares" id="lugares-grid"></div>
 
         <div class="estado-box" id="estado-sensores">
-          📱 <strong>Dispositivo:</strong> <b id="texto-dispositivo">Detectando...</b> | <strong>Ciudad:</strong> <b id="texto-ciudad-actual">Satipo, Junín, Perú</b> | <strong>Edad:</strong> <b id="texto-edad-actual">Adultos</b> | <strong>Voz:</strong> <b id="estado-micro">Iniciando...</b>.
+          📱 <strong>Dispositivo:</strong> <b id="texto-dispositivo">Detectando...</b> | <strong>Ciudad:</strong> <b id="texto-ciudad-actual">Satipo, Junín, Perú</b> | <strong>Edad:</strong> <b id="texto-edad-actual">Adultos</b> | <strong>Voz:</strong> <b id="estado-micro">Listo</b>.
         </div>
       </section>
     </div>
 
     <div>
       <section class="panel">
-        <h2 style="margin-top:0; color: var(--celeste);" id="titulo-mapa">🗺️ Mapa de Rampas y Accesibilidad</h2>
+        <h2 style="margin-top:0; color: var(--celeste);" id="titulo-mapa">🗺️ Mapa de Rampas — Satipo</h2>
         <div id="mapa"></div>
         <div class="estado-box" id="info-mapa">
-          Mira, toca o pregunta por cualquier ciudad para ver dónde están las rampas y accesos seguros en el mapa.
+          Dime "búscame rampas en Satipo" o "¿cómo llego?" y te guío paso a paso.
         </div>
       </section>
     </div>
@@ -785,7 +824,7 @@
         if (nariz && ahora - ultimoGiroCabeza > 110) {
           const xPantalla = (1 - nariz.x) * window.innerWidth;
           const yPantalla = nariz.y * window.innerHeight;
-          if (Math.abs(nariz.x - 0.5) > 0.06 || Math.abs(nariz.y - 0.5) > 0.06) {
+          if (Math.abs(nariz.x - 0.5) > 0.05 || Math.abs(nariz.y - 0.5) > 0.05) {
             ultimoGiroCabeza = ahora;
             if (typeof window.__lunaProcesarPunto === "function") {
               window.__lunaProcesarPunto(xPantalla, yPantalla);
@@ -797,11 +836,11 @@
           const cats = resultado.faceBlendshapes[0].categories;
           const blinkL = cats.find((c) => c.categoryName === "eyeBlinkLeft")?.score || 0;
           const blinkR = cats.find((c) => c.categoryName === "eyeBlinkRight")?.score || 0;
-          const cerrados = blinkL > 0.65 && blinkR > 0.65;
+          const cerrados = blinkL > 0.62 && blinkR > 0.62;
 
           if (cerrados) {
             if (!ojosCerradosDesde) ojosCerradosDesde = ahora;
-            if (ahora - ojosCerradosDesde >= 500 && ahora - ultimoDisparoPestana > 1800) {
+            if (ahora - ojosCerradosDesde >= 450 && ahora - ultimoDisparoPestana > 1700) {
               ultimoDisparoPestana = ahora;
               ojosCerradosDesde = 0;
               if (typeof window.__lunaAccionPestanas === "function") {
@@ -825,7 +864,7 @@
     });
   </script>
 
-  <!-- Lógica principal integrada: mirada sube/baja, cabeza, pestañas, voz y avatar Luna -->
+  <!-- Lógica principal: conversación humana, rampas en Satipo, cómo llegar y subir/bajar -->
   <script>
     const estado = {
       luna: true,
@@ -837,11 +876,12 @@
     window.__lunaEstadoCamara = true;
 
     let ciudadActualNombre = "Satipo";
+    let coordsUsuarioGPS = null;
     let lugaresActuales = [];
     let lugarEnfocadoId = "";
     let lugarSeleccionadoId = "";
     let ultimaRespuestaLuna =
-      "Hola, soy Luna, ¿en qué te puedo ayudar? Mira arriba para subir o abajo para bajar, mueve la cabeza o los ojos, habla con calma o dime qué ciudad o rampa necesitas.";
+      "¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Dime si quieres buscar rampas en Satipo, saber cómo llegar, o subir o bajar.";
 
     let reconocimiento = null;
     let escuchandoActivo = false;
@@ -856,6 +896,30 @@
     let ultimoLeido = "";
     let ultimoScrollMirada = 0;
 
+    const RAMPAS_SATIPO_RESPALDO = [
+      {
+        id: "sat_plaza",
+        nombre: "Plaza Principal de Satipo — Accesos y Rampas",
+        coords: [-11.2538, -74.6382],
+        rampa: "Rampa de ingreso en veredas perimetrales y esquinas rebajadas",
+        comoLlegar: "Ve hacia el centro y la plaza principal de Satipo; ubica los cruces rebajados de las esquinas y avanza por el sendero nivelado sin gradas."
+      },
+      {
+        id: "sat_salud",
+        nombre: "Zona de Salud y Atención — Satipo",
+        coords: [-11.2519, -74.6361],
+        rampa: "Acceso nivelado y rampa para silla de ruedas en ingreso principal",
+        comoLlegar: "Desde el centro de Satipo, avanza unas cuadras hacia la zona de atención médica siguiendo la calle principal llana y busca la rampa de entrada."
+      },
+      {
+        id: "sat_comercio",
+        nombre: "Corredor Comercial y Av. Principal — Satipo",
+        coords: [-11.2554, -74.6398],
+        rampa: "Cruces con desnivel suave y veredas amplias para tránsito asistido",
+        comoLlegar: "Dirígete hacia la avenida principal comercial de Satipo y fíjate en las esquinas con rebaje de vereda para cruzar sin levantar la silla."
+      }
+    ];
+
     const mapa = L.map("mapa").setView([-11.2538, -74.6382], 15);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "&copy; OpenStreetMap"
@@ -865,7 +929,7 @@
     let marcadores = {};
 
     function getTiempoEsperaVoz() {
-      return estado.apoyo === "habla_lenta" ? 3500 : 2200;
+      return estado.apoyo === "habla_lenta" ? 3000 : 1400;
     }
 
     function detectarTipoDispositivo() {
@@ -881,21 +945,24 @@
       return tipo;
     }
 
-    function cambiarEdad(nuevaEdad) {
-      estado.edad = nuevaEdad;
-      document.querySelectorAll(".btn-edad").forEach((b) => {
-        b.classList.toggle("activa", b.dataset.edad === nuevaEdad);
-      });
-      const etiquetas = { ninos: "Niños", adolescentes: "Adolescentes", adultos: "Adultos" };
-      document.getElementById("texto-edad-actual").textContent = etiquetas[nuevaEdad];
+    function agregarBurbujaUsuario(texto) {
+      const hist = document.getElementById("historial-chat");
+      if (!hist || !texto) return;
+      const div = document.createElement("div");
+      div.className = "burbuja-usuario";
+      div.textContent = `Tú: ${texto}`;
+      hist.appendChild(div);
+      hist.scrollTop = hist.scrollHeight;
+    }
 
-      if (nuevaEdad === "ninos") {
-        decirLuna("¡Hola! Soy Luna, tu amiga y guía. Mira arriba para subir o abajo para bajar, y te enseño caminos con rampa.", true, false);
-      } else if (nuevaEdad === "adolescentes") {
-        decirLuna("¡Hola! Soy Luna. Mira arriba para subir o abajo para bajar, dime a dónde vas y te muestro los accesos con rampa.", true, false);
-      } else {
-        decirLuna("Hola, soy Luna, ¿en qué te puedo ayudar? Con calma subo o bajo la página al mirar arriba o abajo, o te indico rampas y ciudades.", true, false);
-      }
+    function agregarBurbujaLuna(texto) {
+      const hist = document.getElementById("historial-chat");
+      if (!hist || !texto) return;
+      const div = document.createElement("div");
+      div.className = "burbuja-luna";
+      div.innerHTML = `<strong>🌙 Luna:</strong> ${texto}`;
+      hist.appendChild(div);
+      hist.scrollTop = hist.scrollHeight;
     }
 
     function hablar(texto, repetir = false) {
@@ -903,10 +970,10 @@
       try {
         window.speechSynthesis.cancel();
         const avatar = document.getElementById("avatar-luna");
-        const frase = repetir ? `Repito con calma: ${texto}` : texto;
+        const frase = repetir ? `Te lo repito: ${texto}` : texto;
         const msg = new SpeechSynthesisUtterance(frase);
         msg.lang = "es-PE";
-        msg.rate = estado.apoyo === "visual" ? 0.85 : estado.edad === "ninos" ? 0.9 : 0.95;
+        msg.rate = estado.apoyo === "visual" ? 0.88 : estado.edad === "ninos" ? 0.94 : 1.0;
         msg.pitch = estado.edad === "ninos" ? 1.15 : 1.06;
 
         msg.onstart = () => avatar.classList.add("hablando");
@@ -919,25 +986,50 @@
 
     function decirLuna(texto, hablarTexto = true, repetir = false) {
       if (!estado.luna) {
-        document.getElementById("respuesta-luna").innerHTML =
-          `<strong>🌙 Luna (Desactivada):</strong> El asistente Luna está apagado. Pulsa o mira "Asistente Luna: OFF" para encenderme.`;
+        agregarBurbujaLuna("Ahorita estoy apagada. Si quieres que hablemos, toca o mira 'Asistente Luna: OFF'.");
         document.getElementById("avatar-luna").classList.remove("hablando");
         return;
       }
       if (!texto) return;
       ultimaRespuestaLuna = texto;
-      document.getElementById("respuesta-luna").innerHTML = `<strong>🌙 Luna:</strong> ${texto}`;
+      agregarBurbujaLuna(texto);
       if (hablarTexto) hablar(texto, repetir);
     }
 
-    function desplazarPagina(direccion, anunciar = false) {
-      const paso = Math.max(280, Math.round(window.innerHeight * 0.52));
-      if (direccion === "bajar") {
-        window.scrollBy({ top: paso, behavior: "smooth" });
-        if (anunciar) decirLuna("Bajando la página.", true, false);
+    function cambiarEdad(nuevaEdad) {
+      estado.edad = nuevaEdad;
+      document.querySelectorAll(".btn-edad").forEach((b) => {
+        b.classList.toggle("activa", b.dataset.edad === nuevaEdad);
+      });
+      const etiquetas = { ninos: "Niños", adolescentes: "Adolescentes", adultos: "Adultos" };
+      document.getElementById("texto-edad-actual").textContent = etiquetas[nuevaEdad];
+
+      if (nuevaEdad === "ninos") {
+        decirLuna("¡Hola! Qué gusto saludarte. Dime si quieres subir o bajar, o si buscamos rampas para pasar tranquilito.", true, false);
+      } else if (nuevaEdad === "adolescentes") {
+        decirLuna("¡Hola! ¿Cómo va todo? Dime qué necesitas: buscamos rampas en Satipo, vemos cómo llegar o subimos/bajamos.", true, false);
       } else {
-        window.scrollBy({ top: -paso, behavior: "smooth" });
-        if (anunciar) decirLuna("Subiendo la página.", true, false);
+        decirLuna("¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Cuéntame si quieres buscar rampas en Satipo, cómo llegar, o subir y bajar.", true, false);
+      }
+    }
+
+    function desplazarPagina(direccion, anunciar = false) {
+      const paso = Math.max(380, Math.round(window.innerHeight * 0.72));
+      const actual = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      const destino = direccion === "bajar" ? actual + paso : Math.max(0, actual - paso);
+
+      window.scrollTo({ top: destino, behavior: "smooth" });
+      document.documentElement.scrollTop = destino;
+      document.body.scrollTop = destino;
+
+      if (anunciar) {
+        decirLuna(
+          direccion === "bajar"
+            ? "¡Listo! Ya bajé un poco. Si quieres volver arriba, solo dime 'subir'."
+            : "¡Listo! Ya subí. Si quieres ver más abajo, dime 'bajar'.",
+          true,
+          false
+        );
       }
     }
 
@@ -953,7 +1045,7 @@
       if (guiaArriba) guiaArriba.classList.toggle("activa", mirandoArriba);
       if (guiaAbajo) guiaAbajo.classList.toggle("activa", mirandoAbajo);
 
-      if ((mirandoArriba || mirandoAbajo) && ahora - ultimoScrollMirada > 550) {
+      if ((mirandoArriba || mirandoAbajo) && ahora - ultimoScrollMirada > 480) {
         ultimoScrollMirada = ahora;
         desplazarPagina(mirandoArriba ? "subir" : "bajar", false);
       }
@@ -967,12 +1059,54 @@
       });
 
       if (modo === "integral") {
-        decirLuna("Apoyo motor y sin manos activo: mira arriba o abajo para mover la página, usa cabeza, ojos o pestañas, o habla con calma.");
+        decirLuna("Listo, ya ajusté todo para que uses voz, mirada, cabeza o pestañas sin enredos.");
       } else if (modo === "habla_lenta") {
-        decirLuna("Apoyo para habla lenta activo: espero con calma 3.5 segundos antes de responder y repito cuando quieras.");
+        decirLuna("Perfecto, voy a esperarte con más calma antes de contestar para que hables a tu ritmo.");
       } else if (modo === "visual") {
-        decirLuna("Apoyo visual activo: letra grande, alto contraste y lectura de voz pausada.");
+        decirLuna("Listo, puse letra más grande y contraste alto para que leas más cómodo.");
       }
+    }
+
+    function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = ((lat2 - lat1) * Math.PI) / 180;
+      const dLon = ((lon2 - lon1) * Math.PI) / 180;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos((lat1 * Math.PI) / 180) *
+          Math.cos((lat2 * Math.PI) / 180) *
+          Math.sin(dLon / 2) *
+          Math.sin(dLon / 2);
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function obtenerDireccionRelativa(lat1, lon1, lat2, lon2) {
+      const dLat = lat2 - lat1;
+      const dLon = lon2 - lon1;
+      if (Math.abs(dLat) < 0.0003 && Math.abs(dLon) < 0.0003) return "muy cerca de ti";
+      const ns = dLat >= 0 ? "norte" : "sur";
+      const eo = dLon >= 0 ? "este" : "oeste";
+      return `hacia el ${ns}-${eo}`;
+    }
+
+    function construirIndicacionLlegada(lugar) {
+      let extraGPS = "";
+      if (coordsUsuarioGPS) {
+        const metros = calcularDistanciaMetros(
+          coordsUsuarioGPS.lat,
+          coordsUsuarioGPS.lon,
+          lugar.coords[0],
+          lugar.coords[1]
+        );
+        const rumbo = obtenerDireccionRelativa(
+          coordsUsuarioGPS.lat,
+          coordsUsuarioGPS.lon,
+          lugar.coords[0],
+          lugar.coords[1]
+        );
+        extraGPS = ` Desde tu ubicación GPS está a unos ${metros} metros, ${rumbo}.`;
+      }
+      return `${lugar.comoLlegar || `Avanza hacia ${lugar.nombre} en ${ciudadActualNombre} buscando accesos nivelados y rampas.`}${extraGPS}`;
     }
 
     function renderizarLugares(lista, nombreCiudad) {
@@ -1000,7 +1134,7 @@
         `;
         card.addEventListener("click", () => {
           lugarEnfocadoId = l.id;
-          seleccionarLugar(l.id, true);
+          seleccionarLugar(l.id, true, false);
         });
         grid.appendChild(card);
 
@@ -1009,7 +1143,7 @@
           .bindPopup(`<b>${l.nombre}</b><br>${l.rampa}`);
         m.on("click", () => {
           lugarEnfocadoId = l.id;
-          seleccionarLugar(l.id, false);
+          seleccionarLugar(l.id, false, false);
         });
         marcadores[l.id] = m;
       });
@@ -1017,11 +1151,11 @@
       if (lista.length > 0) {
         const primero = lista[0];
         document.getElementById("info-mapa").innerHTML =
-          `<strong>📍 ${primero.nombre}:</strong> ${primero.rampa}. ${primero.detalle}`;
+          `<strong>📍 ${primero.nombre}:</strong> ${primero.rampa}. <em>Cómo llegar:</em> ${construirIndicacionLlegada(primero)}`;
       }
     }
 
-    function seleccionarLugar(id, hablarTexto = true) {
+    function seleccionarLugar(id, hablarTexto = true, incluirComoLlegar = false) {
       const lugar = lugaresActuales.find((l) => l.id === id);
       if (!lugar) return;
       lugarSeleccionadoId = id;
@@ -1033,14 +1167,14 @@
       mapa.setView(lugar.coords, 16);
       if (marcadores[id]) marcadores[id].openPopup();
 
-      const mensaje =
-        estado.edad === "ninos"
-          ? `En ${ciudadActualNombre}, ${lugar.nombre} tiene camino con rampa para pasar sin gradas.`
-          : `En ${ciudadActualNombre}, ${lugar.nombre}: ${lugar.rampa.toLowerCase()}. ${lugar.detalle}`;
+      const guiaLlegada = construirIndicacionLlegada(lugar);
+      const mensaje = incluirComoLlegar
+        ? `Para llegar a ${lugar.nombre} en ${ciudadActualNombre}: ${guiaLlegada}`
+        : `Aquí tienes ${lugar.nombre} en ${ciudadActualNombre}. ${lugar.rampa}. ${guiaLlegada}`;
 
       decirLuna(mensaje, hablarTexto, false);
       document.getElementById("info-mapa").innerHTML =
-        `<strong>📍 ${lugar.nombre}:</strong> ${lugar.rampa}. ${lugar.detalle}`;
+        `<strong>📍 ${lugar.nombre}:</strong> ${lugar.rampa}. <em>Cómo llegar:</em> ${guiaLlegada}`;
     }
 
     function leerORepetir() {
@@ -1050,26 +1184,28 @@
     function extraerCiudadDeFrase(texto) {
       const limpio = texto.replace(/[¿?¡!.,]/g, " ").replace(/\s+/g, " ").trim();
       const match = limpio.match(
-        /(?:viajar a|voy a|ir a|estoy en|en la ciudad de|ciudad de|rampas en|accesibilidad en|en)\s+([a-záéíóúñ\s]{3,35})/i
+        /(?:viajar a|voy a|ir a|estoy en|en la ciudad de|ciudad de|rampas en|rampa en|accesibilidad en|en)\s+([a-záéíóúñ\s]{3,35})/i
       );
       if (match && match[1]) {
         const candidato = match[1]
-          .replace(/\b(por favor|donde|dónde|hay|rampas|accesibilidad|para|silla|de|ruedas)\b/gi, "")
+          .replace(/\b(por favor|donde|dónde|hay|rampas|rampa|accesibilidad|para|silla|de|ruedas|busca|búscame|buscar)\b/gi, "")
           .trim();
         if (candidato.length >= 3) return candidato;
       }
-      return limpio;
+      return limpio
+        .replace(/\b(búscame|buscame|busca|buscar|rampa|rampas|donde esta|dónde está|donde hay|dónde hay|como llego|cómo llego|llegar)\b/gi, "")
+        .trim();
     }
 
     async function cargarPuntosCercanos(lat, lon, nombreCiudad, etiquetaBase) {
       const overpassQuery = `
-        [out:json][timeout:10];
+        [out:json][timeout:8];
         (
           node(around:2500,${lat},${lon})["wheelchair"="yes"];
           way(around:2500,${lat},${lon})["wheelchair"="yes"];
           node(around:2500,${lat},${lon})["ramp"="yes"];
         );
-        out center 6;
+        out center 5;
       `;
 
       let puntos = [];
@@ -1083,92 +1219,125 @@
           puntos = ovData.elements
             .filter((el) => el.lat || (el.center && el.center.lat))
             .slice(0, 4)
-            .map((el, i) => ({
-              id: `osm_${i}`,
-              nombre: el.tags && el.tags.name ? el.tags.name : `Acceso adaptado #${i + 1} (${nombreCiudad})`,
-              coords: [el.lat || el.center.lat, el.lon || el.center.lon],
-              rampa: "Registrado con acceso para silla de ruedas / rampa en el mapa",
-              detalle: `Ubicado en ${nombreCiudad} con etiqueta de accesibilidad verificada.`
-            }));
+            .map((el, i) => {
+              const pLat = el.lat || el.center.lat;
+              const pLon = el.lon || el.center.lon;
+              const rumbo = obtenerDireccionRelativa(lat, lon, pLat, pLon);
+              return {
+                id: `osm_${i}`,
+                nombre: el.tags && el.tags.name ? el.tags.name : `Acceso con rampa #${i + 1} (${nombreCiudad})`,
+                coords: [pLat, pLon],
+                rampa: "Acceso adaptado / rampa registrada en el mapa",
+                comoLlegar: `Desde el punto principal de ${nombreCiudad}, dirígete ${rumbo} siguiendo calles llanas y ubica el ingreso sin escalones.`
+              };
+            });
         }
       } catch (e) {}
 
       if (puntos.length === 0) {
-        puntos = [
-          {
-            id: "ref_1",
-            nombre: `${etiquetaBase} en ${nombreCiudad}`,
-            coords: [lat, lon],
-            rampa: "Zona principal — revisar rampas en cruces y veredas rebajadas",
-            detalle: `Ubicado en ${nombreCiudad}, donde suelen concentrarse rutas peatonales y accesos públicos.`
-          },
-          {
-            id: "ref_2",
-            nombre: `Servicios y Salud (${nombreCiudad})`,
-            coords: [lat + 0.002, lon + 0.002],
-            rampa: "Área de atención pública, centros de salud y accesos de primer nivel",
-            detalle: "Facilita ubicar zonas de atención y desplazamientos sin escalones."
-          }
-        ];
+        if (/satipo/i.test(nombreCiudad)) {
+          puntos = RAMPAS_SATIPO_RESPALDO.slice();
+        } else {
+          puntos = [
+            {
+              id: "ref_1",
+              nombre: `${etiquetaBase} en ${nombreCiudad}`,
+              coords: [lat, lon],
+              rampa: "Zona principal — busca esquinas rebajadas y rampas de ingreso",
+              comoLlegar: `Avanza hacia el centro de ${nombreCiudad} por rutas niveladas y fíjate en los rebajes de vereda y rampas de acceso.`
+            },
+            {
+              id: "ref_2",
+              nombre: `Atención y Servicios — ${nombreCiudad}`,
+              coords: [lat + 0.002, lon + 0.002],
+              rampa: "Área de servicios públicos y accesos en primer nivel",
+              comoLlegar: `Desde la plaza o punto central de ${nombreCiudad}, ve hacia la zona de servicios siguiendo veredas amplias sin gradas.`
+            }
+          ];
+        }
       }
 
       renderizarLugares(puntos, nombreCiudad);
       return puntos;
     }
 
-    async function buscarCiudadEnMapa(consultaCiudad) {
-      const nombreBuscado = extraerCiudadDeFrase(consultaCiudad);
-      if (!nombreBuscado) return;
+    async function buscarCiudadEnMapa(consultaCiudad, anunciarEnChat = true) {
+      const nombreBuscado = extraerCiudadDeFrase(consultaCiudad) || "Satipo";
 
-      decirLuna(`Buscando ${nombreBuscado} y sus puntos con rampas en el mapa...`, true, false);
+      if (anunciarEnChat) {
+        decirLuna(`A ver, déjame buscar ${nombreBuscado} y sus rampas en el mapa...`, true, false);
+      }
 
       try {
-        const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(nombreBuscado)}`;
+        const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(nombreBuscado + (nombreBuscado.toLowerCase().includes("peru") || nombreBuscado.toLowerCase().includes("perú") ? "" : ", Perú"))}`;
         const geoResp = await fetch(geoUrl, { headers: { "Accept-Language": "es" } });
         const geoData = await geoResp.json();
 
-        if (!geoData || geoData.length === 0) {
+        let lat = -11.2538;
+        let lon = -74.6382;
+        let nombreCorto = nombreBuscado.charAt(0).toUpperCase() + nombreBuscado.slice(1);
+        let nombreCompleto = `${nombreCorto}, Perú`;
+
+        if (geoData && geoData.length > 0) {
+          lat = parseFloat(geoData[0].lat);
+          lon = parseFloat(geoData[0].lon);
+          nombreCorto = geoData[0].display_name.split(",")[0];
+          nombreCompleto = geoData[0].display_name;
+        } else if (!/satipo/i.test(nombreBuscado)) {
           decirLuna(
-            `No encontré "${nombreBuscado}". Intenta decir o escribir el nombre de la ciudad, por ejemplo: Satipo, Lima, Huancayo o Cusco.`,
+            `No encontré "${nombreBuscado}" en el mapa. Intenta decirme otra ciudad como Satipo, Lima o Huancayo.`,
             true,
             false
           );
           return;
         }
 
-        const lat = parseFloat(geoData[0].lat);
-        const lon = parseFloat(geoData[0].lon);
-        const nombreCorto = geoData[0].display_name.split(",")[0];
         ciudadActualNombre = nombreCorto;
-
         document.getElementById("titulo-mapa").textContent = `🗺️ Mapa de Rampas — ${nombreCorto}`;
-        document.getElementById("texto-ciudad-actual").textContent = geoData[0].display_name;
+        document.getElementById("texto-ciudad-actual").textContent = nombreCompleto;
         mapa.setView([lat, lon], 15);
 
-        const puntos = await cargarPuntosCercanos(lat, lon, nombreCorto, "Centro / Plaza");
-        const nombres = puntos.map((p) => p.nombre).join(", ");
-        decirLuna(
-          `Ya ubiqué ${nombreCorto} en el mapa. Puntos disponibles: ${nombres}. Mira o toca cualquiera para verlo de cerca.`,
-          true,
-          false
-        );
+        const puntos = await cargarPuntosCercanos(lat, lon, nombreCorto, "Centro y Rampas");
+        const primero = puntos[0];
+        const guia = primero ? construirIndicacionLlegada(primero) : "";
+
+        if (anunciarEnChat) {
+          decirLuna(
+            `Listo, ya ubiqué ${nombreCorto} y encontré estas opciones de rampa: ${puntos.map((p) => p.nombre).join(", ")}. Para empezar por ${primero.nombre}: ${guia}`,
+            true,
+            false
+          );
+        }
       } catch (e) {
-        decirLuna("No pude conectar con el servicio de mapas en este momento.", true, false);
+        if (/satipo/i.test(nombreBuscado)) {
+          ciudadActualNombre = "Satipo";
+          renderizarLugares(RAMPAS_SATIPO_RESPALDO, "Satipo");
+          if (anunciarEnChat) {
+            decirLuna(
+              `Aquí tienes rampas y accesos de referencia en Satipo: ${RAMPAS_SATIPO_RESPALDO[0].nombre}. ${RAMPAS_SATIPO_RESPALDO[0].comoLlegar}`,
+              true,
+              false
+            );
+          }
+        } else {
+          decirLuna("Ahorita no pude conectar con el mapa, pero dime qué más necesitas y te ayudo.", true, false);
+        }
       }
     }
 
     function detectarUbicacionActual() {
       if (!navigator.geolocation) {
-        decirLuna("Este dispositivo no permite detectar la ubicación GPS automáticamente.", true, false);
+        decirLuna("Este navegador no me deja ver el GPS automático, pero dime en qué parte estás y te ubico.", true, false);
         return;
       }
-      decirLuna("Revisando dónde estás ahora para ubicar rampas cerca de tu posición...", true, false);
+      decirLuna("Déjame ver dónde estás ahora para ubicar las rampas más cercanas...", true, false);
 
       navigator.geolocation.getCurrentPosition(
         async (pos) => {
           const lat = pos.coords.latitude;
           const lon = pos.coords.longitude;
-          let ciudadDetectada = "Tu ubicación actual";
+          coordsUsuarioGPS = { lat, lon };
+          let ciudadDetectada = "Satipo";
 
           try {
             const revUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`;
@@ -1190,85 +1359,142 @@
           mapa.setView([lat, lon], 16);
 
           const puntos = await cargarPuntosCercanos(lat, lon, ciudadDetectada, "Tu ubicación actual");
-          const nombres = puntos.map((p) => p.nombre).join(", ");
+          const primero = puntos[0];
           decirLuna(
-            `Estás en ${ciudadDetectada}. Te ubiqué en el mapa y encontré: ${nombres}.`,
+            `Estás en ${ciudadDetectada}. Ya te ubiqué en el mapa. Tienes ${puntos.map((p) => p.nombre).join(", ")}. Para ir a ${primero.nombre}: ${construirIndicacionLlegada(primero)}`,
             true,
             false
           );
         },
         () => {
-          decirLuna("No se pudo obtener el permiso de ubicación. Puedes decir o escribir el nombre de la ciudad.", true, false);
+          decirLuna("No me diste permiso de ubicación, pero dime que estás en Satipo o dime dónde estás y lo buscamos.", true, false);
         }
       );
     }
 
-    function procesarConsulta(textoConsulta) {
-      const raw = (textoConsulta || "").trim();
-      const q = raw.toLowerCase();
-      if (!q) return;
+    function responderConversacion(raw) {
+      const q = raw.toLowerCase().trim();
 
-      if (/\b(baja|bajar|abajo|desplaza abajo)\b/.test(q)) {
+      // Subir o bajar
+      if (/\b(bajar|baja|abajo|mas abajo|más abajo|desplaza abajo)\b/.test(q)) {
         desplazarPagina("bajar", true);
-        return;
+        return true;
       }
-      if (/\b(sube|subir|arriba|desplaza arriba)\b/.test(q)) {
+      if (/\b(subir|sube|arriba|mas arriba|más arriba|desplaza arriba)\b/.test(q)) {
         desplazarPagina("subir", true);
-        return;
+        return true;
       }
 
-      if (/\b(repite|repetir|otra vez)\b/.test(q)) {
+      // Repetir
+      if (/\b(repite|repetir|otra vez|no escuche|no escuché)\b/.test(q)) {
         leerORepetir();
-        return;
+        return true;
       }
 
-      if (
-        /\b(hola|buenos dias|buenas tardes|buenas noches|como estas|cómo estás)\b/.test(q) ||
-        /\b(en que me puedes ayudar|en qué me puedes ayudar|en que te puedo ayudar|en qué te puedo ayudar|que puedes hacer|qué puedes hacer|como te llamas|cómo te llamas|quien eres|quién eres)\b/.test(q)
-      ) {
+      // Pregunta de cómo llegar
+      if (/\b(como llego|cómo llego|como llegar|cómo llegar|indicaciones|ruta|camino)\b/.test(q)) {
+        const objetivo = lugaresActuales.find((l) => l.id === lugarSeleccionadoId) || lugaresActuales[0];
+        if (objetivo) {
+          decirLuna(`Claro, te digo cómo llegar a ${objetivo.nombre}: ${construirIndicacionLlegada(objetivo)}`, true, false);
+        } else {
+          buscarCiudadEnMapa(ciudadActualNombre || "Satipo", true);
+        }
+        return true;
+      }
+
+      // Preguntas por rampas (incluyendo Satipo o cualquier lugar)
+      if (/\b(rampa|rampas|donde esta|dónde está|donde hay|dónde hay|silla de ruedas|accesible|accesibilidad)\b/.test(q)) {
+        const ciudadMencionada = /satipo/i.test(q) ? "Satipo" : extraerCiudadDeFrase(q);
+        if (ciudadMencionada && ciudadMencionada.toLowerCase() !== ciudadActualNombre.toLowerCase() && ciudadMencionada.length >= 3) {
+          buscarCiudadEnMapa(ciudadMencionada, true);
+          return true;
+        }
+        const lista = lugaresActuales.length > 0 ? lugaresActuales : RAMPAS_SATIPO_RESPALDO;
+        if (lugaresActuales.length === 0) renderizarLugares(lista, ciudadActualNombre);
+        const primero = lista[0];
         decirLuna(
-          "Hola, soy Luna, tu asistente gentil. Puedes mirar arriba para subir o abajo para bajar, mover la cabeza o los ojos, hablar conmigo o preguntarme por rampas y ciudades.",
+          `En ${ciudadActualNombre} tengo ubicadas estas opciones: ${lista.map((l) => l.nombre).join(", ")}. La rampa principal es en ${primero.nombre}: ${construirIndicacionLlegada(primero)}`,
           true,
           false
         );
-        return;
+        return true;
       }
 
-      if (/\b(avatar|cara|ojos|pestana|pestaña|parpadeo|mirada|cabeza)\b/.test(q)) {
-        decirLuna(
-          "Tienes un avatar gentil animado. Mira arriba para subir y abajo para bajar, gira la cabeza para apuntar, fija la mirada 1.5 segundos o cierra los párpados medio segundo para elegir.",
-          true,
-          false
-        );
-        return;
-      }
-
-      if (/\b(rampa|rampas|accesible|accesibilidad|silla de ruedas)\b/.test(q) && !/\b(en |a |hacia )\b/.test(q)) {
-        const nombres = lugaresActuales.map((l) => l.nombre).join(", ");
-        decirLuna(
-          nombres
-            ? `En ${ciudadActualNombre} tengo estos puntos en el mapa: ${nombres}. Mira abajo o di "baja" para ver más.`
-            : "Dime o escribe el nombre de una ciudad, como Satipo, Lima o Huancayo, y te muestro los puntos con rampa en el mapa.",
-          true,
-          false
-        );
-        return;
-      }
-
+      // Ubicación actual
       if (/\b(donde estoy|dónde estoy|mi ubicacion|mi ubicación)\b/.test(q)) {
         detectarUbicacionActual();
+        return true;
+      }
+
+      // Saludos y charla humana
+      if (/\b(hola|buenos dias|buenas tardes|buenas noches|que tal|qué tal)\b/.test(q)) {
+        decirLuna(
+          "¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Cuéntame si quieres buscar rampas en Satipo, saber cómo llegar, o subir o bajar.",
+          true,
+          false
+        );
+        return true;
+      }
+
+      if (/\b(como estas|cómo estás|como anda|cómo anda)\b/.test(q)) {
+        decirLuna(
+          "Aquí estoy súper bien, atenta contigo. ¿Cómo estás tú? Dime qué necesitas y lo vemos juntos.",
+          true,
+          false
+        );
+        return true;
+      }
+
+      if (/\b(en que me puedes ayudar|en qué me puedes ayudar|en que te puedo ayudar|en qué te puedo ayudar|que haces|qué haces)\b/.test(q)) {
+        decirLuna(
+          "Puedo conversar contigo, buscarte rampas en Satipo o en la ciudad que me digas, indicarte cómo llegar, o subir y bajar la página cuando me digas 'subir' o 'bajar'.",
+          true,
+          false
+        );
+        return true;
+      }
+
+      if (/\b(gracias|ok|vale|entiendo|listo|perfecto|muchas gracias)\b/.test(q) && q.split(/\s+/).length <= 4) {
+        decirLuna(
+          "¡Con mucho gusto! Aquí sigo contigo. ¿Quieres que busquemos alguna rampa, veamos cómo llegar, o subamos o bajemos?",
+          true,
+          false
+        );
+        return true;
+      }
+
+      return false;
+    }
+
+    function procesarConsulta(textoConsulta) {
+      const raw = (textoConsulta || "").trim();
+      if (!raw) return;
+
+      agregarBurbujaUsuario(raw);
+
+      if (responderConversacion(raw)) {
         return;
       }
 
+      const q = raw.toLowerCase();
       const coincidente = lugaresActuales.find((l) =>
         q.split(/\s+/).some((pal) => pal.length > 4 && l.nombre.toLowerCase().includes(pal))
       );
-      if (coincidente && !/\b(viajar|ciudad)\b/.test(q)) {
-        seleccionarLugar(coincidente.id, true);
+      if (coincidente) {
+        seleccionarLugar(coincidente.id, true, true);
         return;
       }
 
-      buscarCiudadEnMapa(raw);
+      if (/\b(viajar|voy a|ir a|ciudad|satipo|lima|huancayo|cusco|arequipa|en |a |hacia )\b/.test(q) || q.split(/\s+/).length <= 3) {
+        buscarCiudadEnMapa(raw, true);
+        return;
+      }
+
+      decirLuna(
+        `Entiendo que me dices "${raw}". Dime si quieres que busque rampas en Satipo o en otra ciudad, que te diga cómo llegar, o que suba o baje la página.`,
+        true,
+        false
+      );
     }
 
     function enviarFraseActual() {
@@ -1295,14 +1521,14 @@
         }
       } else if (tipo === "voz") {
         if (estado.voz) {
-          iniciarVozPaciente();
-          decirLuna("Voz activada. Ya te escucho.", true, false);
+          iniciarVozPaciente(true);
+          decirLuna("Ya encendí el micrófono y mi voz. Te escucho.", true, false);
         } else {
           detenerVozPaciente();
         }
       } else if (tipo === "luna") {
         if (estado.luna) {
-          decirLuna("Hola, soy Luna, ¿en qué te puedo ayudar? Ya estoy activa.", true, false);
+          decirLuna("¡Hola! Ya volví a activarme. ¿En qué te ayudo?", true, false);
         } else {
           window.speechSynthesis.cancel();
           decirLuna("", false, false);
@@ -1349,17 +1575,27 @@
       }
     }
 
-    function iniciarVozPaciente() {
+    function activarMicManual() {
+      estado.voz = true;
+      actualizarBotonesEstado();
+      iniciarVozPaciente(true);
+    }
+
+    function iniciarVozPaciente(forzarReinicio = false) {
       const elMicro = document.getElementById("estado-micro");
+      const elVivo = document.getElementById("texto-escucha-vivo");
+
       if (!estado.voz) {
         if (elMicro) elMicro.textContent = "Apagada";
         return;
       }
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        if (elMicro) elMicro.textContent = "No compatible en este navegador";
+        if (elMicro) elMicro.textContent = "Solo texto/botones";
         return;
       }
+
+      if (escuchandoActivo && !forzarReinicio) return;
 
       try {
         if (reconocimiento) {
@@ -1373,6 +1609,7 @@
         reconocimiento.onstart = () => {
           escuchandoActivo = true;
           if (elMicro) elMicro.textContent = "Escuchando";
+          if (elVivo) elVivo.textContent = "Te estoy escuchando... habla con confianza.";
         };
 
         reconocimiento.onresult = (event) => {
@@ -1388,21 +1625,22 @@
 
           const mostrado = (fraseAcumulada + " " + parcial).trim();
           document.getElementById("input-pregunta").value = mostrado;
-          document.getElementById("borrador-voz").innerHTML =
-            `🎙️ <strong>Escuchando:</strong> "${mostrado || "..."}" — Luna responde al terminar.`;
+          if (elVivo) elVivo.textContent = `"${mostrado || "..."}"`;
 
           clearTimeout(timerEsperaHabla);
           timerEsperaHabla = setTimeout(() => {
             const enviar = (fraseAcumulada || mostrado).trim();
             fraseAcumulada = "";
             document.getElementById("input-pregunta").value = "";
+            if (elVivo) elVivo.textContent = "Listo para escucharte de nuevo.";
             if (enviar) procesarConsulta(enviar);
           }, getTiempoEsperaVoz());
         };
 
         reconocimiento.onerror = (ev) => {
+          escuchandoActivo = false;
           if (elMicro) {
-            elMicro.textContent = ev.error === "not-allowed" ? "Permiso de micrófono denegado" : "Reintentando...";
+            elMicro.textContent = ev.error === "not-allowed" ? "Permite el micrófono" : "Reintentando";
           }
         };
 
@@ -1421,7 +1659,7 @@
 
         reconocimiento.start();
       } catch (e) {
-        if (elMicro) elMicro.textContent = "Listo para tocar";
+        if (elMicro) elMicro.textContent = "Listo";
       }
     }
 
@@ -1482,10 +1720,10 @@
             if (toggle) alternarSistema(toggle);
             else if (edad) cambiarEdad(edad);
             else if (apoyo) elegirApoyo(apoyo);
-            else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre);
+            else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre, true);
             else if (idLugar) {
               lugarEnfocadoId = idLugar;
-              seleccionarLugar(idLugar, true);
+              seleccionarLugar(idLugar, true, true);
             } else if (accion === "gps") detectarUbicacionActual();
             else if (accion === "enviar_frase") enviarFraseActual();
             else if (accion === "leer_repetir") leerORepetir();
@@ -1522,8 +1760,8 @@
         if (toggle) alternarSistema(toggle);
         else if (edad) cambiarEdad(edad);
         else if (apoyo) elegirApoyo(apoyo);
-        else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre);
-        else if (idLugar) seleccionarLugar(idLugar, true);
+        else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre, true);
+        else if (idLugar) seleccionarLugar(idLugar, true, true);
         else if (accion === "gps") detectarUbicacionActual();
         else if (accion === "enviar_frase") enviarFraseActual();
         else if (accion === "leer_repetir") leerORepetir();
@@ -1542,7 +1780,7 @@
 
     document.addEventListener("pointerdown", () => {
       if (estado.voz && !escuchandoActivo) {
-        iniciarVozPaciente();
+        iniciarVozPaciente(false);
       }
     }, { once: false });
 
@@ -1554,9 +1792,10 @@
     window.addEventListener("DOMContentLoaded", () => {
       detectarTipoDispositivo();
       actualizarBotonesEstado();
+      renderizarLugares(RAMPAS_SATIPO_RESPALDO, "Satipo");
       iniciarWebgazer();
-      iniciarVozPaciente();
-      buscarCiudadEnMapa("Satipo, Junín, Perú");
+      iniciarVozPaciente(true);
+      buscarCiudadEnMapa("Satipo, Junín, Perú", false);
     });
   </script>
 </body>
