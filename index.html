@@ -120,6 +120,38 @@
       background: #34D399;
       box-shadow: 0 0 14px rgba(52, 211, 153, 0.9);
     }
+
+    .scroll-zone-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 44px;
+      z-index: 35;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      transition: opacity 0.2s ease;
+    }
+
+    .scroll-zone-bar.visible {
+      display: flex;
+    }
+
+    #scroll-top-zone {
+      top: 0;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 100%);
+      color: #BAE6FD;
+    }
+
+    #scroll-bottom-zone {
+      bottom: 0;
+      background: linear-gradient(0deg, rgba(52, 211, 153, 0.28) 0%, rgba(52, 211, 153, 0) 100%);
+      color: #A7F3D0;
+    }
   </style>
 </head>
 <body class="min-h-screen text-slate-50">
@@ -127,6 +159,14 @@
   <div id="gaze-cursor" aria-hidden="true">
     <div id="gaze-ring"></div>
     <div id="gaze-dot"></div>
+  </div>
+
+  <!-- Indicadores visuales cuando la mirada/cara o puntero esta en zona superior o inferior para subir/bajar -->
+  <div id="scroll-top-zone" class="scroll-zone-bar" aria-hidden="true">
+    Subiendo pagina con mirada / cara...
+  </div>
+  <div id="scroll-bottom-zone" class="scroll-zone-bar" aria-hidden="true">
+    Bajando pagina con mirada / cara...
   </div>
 
   <!-- Cabecera principal con chico en silla de ruedas + titulo + subtitulo -->
@@ -148,7 +188,7 @@
       <div>
         <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">VozMotora+</h1>
         <p class="mt-0.5 text-sm text-slate-300">
-          Accesibilidad para discapacidad fisica, lectura por voz, seguimiento de ojos y cara (1.2 s), rampas por ciudad y asistente Luna
+          Accesibilidad para discapacidad fisica, lectura por voz, seguimiento de ojos y cara (1.2 s), desplazamiento sin manos, rampas por ciudad y asistente Luna
         </p>
       </div>
     </div>
@@ -158,7 +198,7 @@
   <section aria-label="Controles de voz, lectura y mirada" class="sticky top-0 z-40 border-b border-slate-800/90 bg-slate-900/95 backdrop-blur">
     <div class="mx-auto max-w-7xl px-4 py-3">
       <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300 mb-2">
-        Panel de control por voz, lectura y movimiento de ojos y cara
+        Panel de control por voz, lectura, desplazamiento y movimiento de ojos y cara
       </h2>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -183,13 +223,25 @@
         <button type="button" id="toggle-gaze-btn" onclick="toggleGazeMode()" class="access-btn bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/40 px-3.5 text-sm">
           Ojos y Cara: OFF
         </button>
+        <button type="button" onclick="calibrateGazeCenter()" class="access-btn bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-400/30 px-3.5 text-sm">
+          Calibrar Centro
+        </button>
+        <button type="button" id="toggle-edge-scroll-btn" onclick="toggleEdgeScroll()" class="access-btn bg-slate-800 hover:bg-slate-700 text-emerald-200 border border-emerald-400/30 px-3.5 text-sm">
+          Bajar/Subir Mirada: ON
+        </button>
+        <button type="button" onclick="scrollPageDown()" class="access-btn bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/30 px-3.5 text-sm">
+          Bajar Pagina
+        </button>
+        <button type="button" onclick="scrollPageUp()" class="access-btn bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/30 px-3.5 text-sm">
+          Subir Pagina
+        </button>
         <button type="button" onclick="runGazeVisualDemo()" class="access-btn bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/30 px-3.5 text-sm">
           Probar Demo Mirada
         </button>
       </div>
 
       <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-        <span id="voice-status">Estado de voz: Listo. Habla con pausas naturales o di "Enviar" para mandar tu pregunta a Luna.</span>
+        <span id="voice-status">Estado de voz: Listo. Habla con pausas o di "Enviar". Tambien di "Baja", "Sube" o pideselo a Luna.</span>
         <span id="mic-status" class="text-sky-300 font-semibold">Microfono: Iniciando...</span>
       </div>
 
@@ -212,7 +264,7 @@
           Autonomia por voz y movimiento de ojos y cara
         </h2>
         <p id="text-movilidad" class="mt-3 text-base leading-relaxed text-slate-200">
-          VozMotora+ esta pensada para personas con discapacidad fisica, sin manos, sin pies o en silla de ruedas. Puedes hablar despacio haciendo pausas para preguntar a Luna sin tocar ningun boton: el sistema junta tus frases y envia la pregunta automaticamente tras una pausa o cuando dices enviar. Tambien puedes decir lee, pausa, continua, para, repetir o activar ojos y cara con fijacion de 1.2 segundos.
+          VozMotora+ esta pensada para personas con discapacidad fisica, sin manos, sin pies o en silla de ruedas. Puedes hablar despacio haciendo pausas para preguntar a Luna sin tocar ningun boton: el sistema junta tus frases y envia la pregunta automaticamente tras una pausa o cuando dices enviar. Tambien puedes decir baja o sube, pedirle a Luna que baje o suba la pagina, o llevar la mirada o cara hacia arriba o abajo para desplazarte por toda la pagina y fijar 1.2 segundos sobre un boton.
         </p>
 
         <div class="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -221,8 +273,8 @@
             <p class="mt-1 text-xs text-slate-300">Habla a tu ritmo; se envia solo tras una pausa o al decir "enviar".</p>
           </div>
           <div class="rounded-xl bg-slate-900/90 p-4 border border-slate-800">
-            <p class="text-sm font-bold text-emerald-300">Ojos y cara (1.2 s)</p>
-            <p class="mt-1 text-xs text-slate-300">Anillo de carga de 1.2 segundos al mantener la mirada o puntero sobre un control.</p>
+            <p class="text-sm font-bold text-emerald-300">Ojos, cara y bordes (1.2 s)</p>
+            <p class="mt-1 text-xs text-slate-300">Mira arriba/abajo para subir o bajar la pagina y fija 1.2 s sobre un control.</p>
           </div>
           <div class="rounded-xl bg-slate-900/90 p-4 border border-slate-800">
             <p class="text-sm font-bold text-amber-300">Rampas por ciudad</p>
@@ -466,16 +518,20 @@
     let recognition = null;
     let recognitionActive = false;
 
-    // Acumulacion de voz con pausas naturales para personas que hablan despacio
     let voiceDraftParts = [];
     let voiceSendTimer = null;
     const VOICE_PAUSE_SEND_MS = 2800;
 
     let gazeEnabled = false;
+    let edgeScrollEnabled = true;
     let cameraStream = null;
     let gazeRafId = null;
     let gazeX = window.innerWidth / 2;
     let gazeY = window.innerHeight / 2;
+    let centerX = 0.5;
+    let centerY = 0.5;
+    let latestNormX = 0.5;
+    let latestNormY = 0.5;
     let hoveredTarget = null;
     let dwellStartTime = 0;
     let dwellTriggered = false;
@@ -618,6 +674,48 @@
       speakText(msg);
     }
 
+    // Desplazamiento real de la pagina por voz, Luna o mirada/cara
+    function scrollPageDown() {
+      window.scrollBy({ top: Math.round(window.innerHeight * 0.72), behavior: "smooth" });
+    }
+
+    function scrollPageUp() {
+      window.scrollBy({ top: -Math.round(window.innerHeight * 0.72), behavior: "smooth" });
+    }
+
+    function scrollPageTop() {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function scrollPageBottom() {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    }
+
+    function handleScrollCommand(phrase) {
+      const q = (phrase || "").toLowerCase();
+      if (q.includes("sube") || q.includes("arriba") || q.includes("subir")) {
+        scrollPageUp();
+        return "Subi la pagina para que veas la parte superior.";
+      }
+      if (q.includes("baja") || q.includes("abajo") || q.includes("bajar") || q.includes("ver todo") || q.includes("toda la pagina") || q.includes("completa")) {
+        scrollPageDown();
+        return "Baje la pagina para que puedas ver mas contenido.";
+      }
+      return null;
+    }
+
+    function toggleEdgeScroll() {
+      edgeScrollEnabled = !edgeScrollEnabled;
+      const btn = document.getElementById("toggle-edge-scroll-btn");
+      if (btn) {
+        btn.textContent = edgeScrollEnabled ? "Bajar/Subir Mirada: ON" : "Bajar/Subir Mirada: OFF";
+      }
+      if (!edgeScrollEnabled) {
+        document.getElementById("scroll-top-zone")?.classList.remove("visible");
+        document.getElementById("scroll-bottom-zone")?.classList.remove("visible");
+      }
+    }
+
     function pickSpanishVoice() {
       if (!("speechSynthesis" in window)) return null;
       const voices = window.speechSynthesis.getVoices() || [];
@@ -689,7 +787,7 @@
 
     function unlockAndTestVoice() {
       audioUnlocked = true;
-      speakText("Voz activada. Puedes hablar despacio haciendo pausas y decir enviar cuando termines, o usar lee, pausa, continua, para y repetir.", false);
+      speakText("Voz activada. Puedes hablar despacio haciendo pausas y decir enviar cuando termines, decir baja o sube, o pedirle a Luna.", false);
     }
 
     function readCurrentFocus() {
@@ -739,7 +837,7 @@
     function runInitialLunaGreetingOnce() {
       if (initialGreetingDone) return;
       initialGreetingDone = true;
-      const greeting = "Hola, soy Luna. Estoy aqui para ayudarte con discapacidad fisica, rampas por ciudad, lectura por voz y seguimiento de ojos y cara.";
+      const greeting = "Hola, soy Luna. Estoy aqui para ayudarte con discapacidad fisica, rampas por ciudad, lectura por voz, desplazamiento de pagina y seguimiento de ojos y cara.";
       appendLunaMessage("Luna", greeting, false);
       speakText(greeting, false);
     }
@@ -764,11 +862,16 @@
     function buildLunaAnswer(question) {
       const q = question.toLowerCase().trim();
 
+      const scrollReply = handleScrollCommand(q);
+      if (scrollReply) {
+        return scrollReply;
+      }
+
       if (q.includes("ojo") || q.includes("cara") || q.includes("mirada") || q.includes("rostro")) {
         if (!gazeEnabled) {
           enableGazeMode();
         }
-        return "Active el seguimiento de movimiento de ojos y cara. Mueve la mirada o el cursor y mantenlo 1.2 segundos sobre un boton para seleccionarlo.";
+        return "Active el seguimiento de movimiento de ojos y cara. Mueve la mirada o el cursor, lleva arriba o abajo para subir o bajar la pagina, y manten 1.2 segundos sobre un boton para seleccionarlo.";
       }
 
       if (q.includes("parque")) {
@@ -805,7 +908,7 @@
         return `En ${currentCity}, los lugares con rampa verificada son: ${verified.length ? verified.join(", ") : "ninguno registrado aun"}. Revisa siempre la entrada antes de ir.`;
       }
 
-      return `Entendi tu mensaje sobre "${question}". En ${currentCity} puedes revisar rampas de parques y hospitales, pedir que lea la pagina o activar el seguimiento de ojos y cara.`;
+      return `Entendi tu mensaje sobre "${question}". En ${currentCity} puedes revisar rampas, decir baja o sube para ver la pagina, pedir que lea o activar el seguimiento de ojos y cara.`;
     }
 
     function askLuna(question) {
@@ -907,6 +1010,16 @@
             speakText("Seguimiento de movimiento de ojos y cara activado.", true);
             return;
           }
+          if (lower === "baja" || lower === "bajar" || lower === "baja la pagina" || lower === "ver todo") {
+            scrollPageDown();
+            speakText("Bajando la pagina.", true);
+            return;
+          }
+          if (lower === "sube" || lower === "subir" || lower === "sube la pagina" || lower === "arriba") {
+            scrollPageUp();
+            speakText("Subiendo la pagina.", true);
+            return;
+          }
         }
 
         if (lower === "enviar" || lower === "listo" || lower === "mandar") {
@@ -939,7 +1052,7 @@
           try {
             if (!recognitionActive) recognition.start();
           } catch (e) {
-            // Evitar error si ya inicio
+            // Evitar error si ya esta escuchando
           }
         }, 450);
       };
@@ -949,6 +1062,12 @@
       } catch (e) {
         if (micLabel) micLabel.textContent = "Microfono: Toca la pantalla para iniciar.";
       }
+    }
+
+    function calibrateGazeCenter() {
+      centerX = latestNormX;
+      centerY = latestNormY;
+      speakText("Centro de mirada y cara calibrado.", true);
     }
 
     function updateGazeDiagnostics(x, y, percent, targetName) {
@@ -962,6 +1081,31 @@
       }
     }
 
+    function applyEdgeScrollByPointer(y) {
+      const topBar = document.getElementById("scroll-top-zone");
+      const bottomBar = document.getElementById("scroll-bottom-zone");
+
+      if (!gazeEnabled || !edgeScrollEnabled) {
+        topBar?.classList.remove("visible");
+        bottomBar?.classList.remove("visible");
+        return;
+      }
+
+      const edgeThreshold = Math.min(115, Math.round(window.innerHeight * 0.16));
+      if (y <= edgeThreshold && window.scrollY > 0) {
+        topBar?.classList.add("visible");
+        bottomBar?.classList.remove("visible");
+        window.scrollBy({ top: -11, behavior: "auto" });
+      } else if (y >= window.innerHeight - edgeThreshold) {
+        bottomBar?.classList.add("visible");
+        topBar?.classList.remove("visible");
+        window.scrollBy({ top: 11, behavior: "auto" });
+      } else {
+        topBar?.classList.remove("visible");
+        bottomBar?.classList.remove("visible");
+      }
+    }
+
     function updateGazePointer(x, y) {
       gazeX = Math.max(12, Math.min(window.innerWidth - 12, x));
       gazeY = Math.max(12, Math.min(window.innerHeight - 12, y));
@@ -972,6 +1116,7 @@
 
       cursor.style.left = `${gazeX}px`;
       cursor.style.top = `${gazeY}px`;
+      applyEdgeScrollByPointer(gazeY);
 
       const elUnder = document.elementFromPoint(gazeX, gazeY);
       const actionable = elUnder ? elUnder.closest("button, a, input") : null;
@@ -1014,7 +1159,7 @@
 
       if (cursor) cursor.classList.add("active");
       if (btn) btn.textContent = "Ojos y Cara: ON";
-      if (status) status.textContent = "Activo: mueve la mirada o el cursor y manten 1.2 s sobre un boton.";
+      if (status) status.textContent = "Activo: mueve ojos/cara o puntero, lleva arriba/abajo para subir/bajar y fija 1.2 s en un boton.";
 
       let prevFrame = null;
       let smoothX = gazeX;
@@ -1030,9 +1175,9 @@
             video.srcObject = cameraStream;
             video.classList.remove("hidden");
           }
-          if (status) status.textContent = "Camara activa: detectando movimiento de cara y ojos (fijacion 1.2 s).";
+          if (status) status.textContent = "Camara activa: detectando cara y ojos (fijacion 1.2 s y subir/bajar en bordes).";
         } catch (err) {
-          if (status) status.textContent = "Sin camara o permiso denegado: usa movimiento de cursor/puntero con fijacion de 1.2 s.";
+          if (status) status.textContent = "Sin camara o permiso denegado: usa puntero/mirada asistida con fijacion de 1.2 s.";
         }
       }
 
@@ -1040,8 +1185,8 @@
         if (!gazeEnabled) return;
 
         if (cameraStream && video && video.readyState >= 2 && canvas) {
-          const w = 80;
-          const h = 60;
+          const w = 96;
+          const h = 72;
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext("2d");
@@ -1052,25 +1197,31 @@
             let sumX = 0;
             let sumY = 0;
             let count = 0;
-            for (let y = 0; y < h; y++) {
+            // Enfoque en region superior/central del rostro y ojos
+            const maxY = Math.floor(h * 0.85);
+            for (let y = 0; y < maxY; y++) {
               for (let x = 0; x < w; x++) {
                 const idx = (y * w + x) * 4;
                 const diff =
                   Math.abs(frame[idx] - prevFrame[idx]) +
                   Math.abs(frame[idx + 1] - prevFrame[idx + 1]) +
                   Math.abs(frame[idx + 2] - prevFrame[idx + 2]);
-                if (diff > 55) {
+                if (diff > 48) {
                   sumX += (w - 1 - x) / w;
-                  sumY += y / h;
+                  sumY += y / maxY;
                   count++;
                 }
               }
             }
-            if (count > 25) {
-              const targetX = (sumX / count) * window.innerWidth;
-              const targetY = (sumY / count) * window.innerHeight;
-              smoothX = smoothX * 0.72 + targetX * 0.28;
-              smoothY = smoothY * 0.72 + targetY * 0.28;
+            if (count > 18) {
+              latestNormX = sumX / count;
+              latestNormY = sumY / count;
+              const deltaX = (latestNormX - centerX) * 1.45;
+              const deltaY = (latestNormY - centerY) * 1.45;
+              const mappedX = Math.max(0.05, Math.min(0.95, 0.5 + deltaX)) * window.innerWidth;
+              const mappedY = Math.max(0.05, Math.min(0.95, 0.5 + deltaY)) * window.innerHeight;
+              smoothX = smoothX * 0.68 + mappedX * 0.32;
+              smoothY = smoothY * 0.68 + mappedY * 0.32;
               updateGazePointer(smoothX, smoothY);
             }
           }
@@ -1093,6 +1244,8 @@
       if (cursor) cursor.classList.remove("active");
       if (btn) btn.textContent = "Ojos y Cara: OFF";
       if (status) status.textContent = "Inactivo. Di 'Ojos y cara' o pulsa el boton para activar.";
+      document.getElementById("scroll-top-zone")?.classList.remove("visible");
+      document.getElementById("scroll-bottom-zone")?.classList.remove("visible");
       updateGazeDiagnostics(0, 0, 0, "Ninguno");
 
       if (gazeRafId) {
@@ -1183,7 +1336,7 @@
         try {
           recognition.start();
         } catch (e) {
-          // Ignorar si ya esta corriendo
+          // Ignorar si ya esta escuchando
         }
       }
     });
