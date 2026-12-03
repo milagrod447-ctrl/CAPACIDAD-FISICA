@@ -1,1936 +1,522 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VozMotora+ — Luna, Voz, Pestaneos, Mirada y Mapa</title>
-
-  <!-- Mapa interactivo con Leaflet -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
-  <!-- Seguimiento ocular por webcam (WebGazer) -->
-  <script src="https://webgazer.cs.brown.edu/webgazer.js"></script>
-
-  <style>
-    :root {
-      --fondo: #070b14;
-      --panel: #111a2e;
-      --tarjeta: #18243d;
-      --borde: #334155;
-      --celeste: #38bdf8;
-      --verde: #22c55e;
-      --amarillo: #facc15;
-      --morado: #c084fc;
-      --rojo: #f87171;
-      --texto: #f8fafc;
-      --tamano-base: 16px;
-    }
-
-    body.modo-visual {
-      --tamano-base: 20px;
-      --fondo: #000000;
-      --panel: #121212;
-      --tarjeta: #1e1e1e;
-      --borde: #facc15;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html, body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: var(--tamano-base);
-      background: var(--fondo);
-      color: var(--texto);
-      scroll-behavior: smooth;
-      overflow-x: hidden;
-    }
-
-    body {
-      padding: clamp(10px, 2.5vw, 20px);
-    }
-
-    .guia-mirada-borde {
-      position: fixed;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.94);
-      border: 2px solid var(--amarillo);
-      color: #fef08a;
-      padding: 5px 16px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      z-index: 9500;
-      pointer-events: none;
-      opacity: 0.65;
-      transition: opacity 0.2s, transform 0.2s, background 0.2s;
-    }
-
-    .guia-mirada-borde.arriba { top: 6px; }
-    .guia-mirada-borde.abajo { bottom: 6px; }
-
-    .guia-mirada-borde.activa {
-      opacity: 1;
-      background: rgba(250, 204, 21, 0.28);
-      transform: translateX(-50%) scale(1.05);
-    }
-
-    header {
-      max-width: 1380px;
-      margin: 22px auto 16px;
-      background: var(--panel);
-      border: 2px solid var(--borde);
-      border-radius: 20px;
-      padding: clamp(14px, 2.5vw, 22px);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    .marca-header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .identidad-marca {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .logo-silla {
-      width: 56px;
-      height: 56px;
-      min-width: 56px;
-      border-radius: 16px;
-      background: #081a2b;
-      border: 2px solid rgba(56, 189, 248, 0.45);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .identidad-marca h1 {
-      margin: 0;
-      color: var(--texto);
-      font-size: clamp(1.45rem, 2.8vw, 1.9rem);
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .identidad-marca h1 span {
-      color: var(--celeste);
-    }
-
-    .identidad-marca p {
-      margin: 3px 0 0;
-      color: #cbd5e1;
-      font-size: clamp(0.88rem, 1.4vw, 0.98rem);
-    }
-
-    .barra-comandos-rapidos {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-
-    .btn-cmd {
-      position: relative;
-      min-height: 40px;
-      border-radius: 12px;
-      padding: 8px 13px;
-      font-size: 0.88rem;
-      font-weight: 800;
-      cursor: pointer;
-      border: 1.5px solid rgba(148, 163, 184, 0.35);
-      background: #172238;
-      color: var(--texto);
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    .btn-cmd.activar-voz {
-      background: #0d2e29;
-      color: #86efac;
-      border-color: #22c55e;
-    }
-
-    .btn-cmd.leer {
-      background: #0284c7;
-      color: #ffffff;
-      border-color: #38bdf8;
-    }
-
-    .btn-cmd.pausa {
-      color: #facc15;
-      border-color: rgba(250, 204, 21, 0.45);
-    }
-
-    .btn-cmd.continua {
-      color: #6ee7b7;
-      border-color: rgba(110, 231, 183, 0.45);
-    }
-
-    .btn-cmd.para {
-      color: #fda4af;
-      border-color: rgba(253, 164, 175, 0.45);
-    }
-
-    .btn-cmd.repetir {
-      color: #e9d5ff;
-      border-color: rgba(233, 213, 255, 0.45);
-    }
-
-    .btn-cmd.camara-ojos {
-      background: #24193d;
-      color: #f3e8ff;
-      border-color: #a855f7;
-    }
-
-    .btn-cmd.pestaneos {
-      background: #2b2410;
-      color: #fef08a;
-      border-color: #eab308;
-    }
-
-    .btn-cmd.calibrar {
-      color: #fde68a;
-      border-color: rgba(253, 230, 138, 0.4);
-    }
-
-    .btn-cmd.mover-pag {
-      color: #bae6fd;
-      border-color: rgba(186, 230, 253, 0.4);
-    }
-
-    .btn-cmd.apagado {
-      opacity: 0.65;
-      border-color: var(--rojo);
-      color: #fecaca;
-    }
-
-    .panel {
-      background: var(--panel);
-      border: 2px solid var(--borde);
-      border-radius: 20px;
-      padding: clamp(14px, 2.5vw, 22px);
-      margin-bottom: 16px;
-    }
-
-    .zona-avatar-luna {
-      display: flex;
-      align-items: flex-start;
-      gap: 18px;
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(34, 197, 94, 0.14));
-      border-left: 6px solid var(--verde);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-
-    @media (max-width: 680px) {
-      .zona-avatar-luna {
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-      }
-    }
-
-    .marco-avatar {
-      position: relative;
-      width: clamp(112px, 24vw, 148px);
-      height: clamp(112px, 24vw, 148px);
-      min-width: clamp(112px, 24vw, 148px);
-      border-radius: 50%;
-      background: radial-gradient(circle at 35% 25%, #e0f2fe, #bae6fd 55%, #7dd3fc 100%);
-      border: 4px solid var(--celeste);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 24px rgba(56, 189, 248, 0.35);
-      overflow: hidden;
-      animation: respirarCuerpo 4s ease-in-out infinite;
-    }
-
-    .marco-avatar svg {
-      width: 94%;
-      height: 94%;
-    }
-
-    .marco-avatar.hablando {
-      border-color: var(--verde);
-      box-shadow: 0 0 30px rgba(34, 197, 94, 0.65);
-    }
-
-    @keyframes respirarCuerpo {
-      0%, 100% { transform: translateY(0px) scale(1); }
-      50% { transform: translateY(-4px) scale(1.015); }
-    }
-
-    .cabeza-chica {
-      transform-origin: 72px 72px;
-      animation: inclinarGentil 5.5s ease-in-out infinite;
-    }
-
-    .hablando .cabeza-chica {
-      animation: animarCabezaHablando 0.75s ease-in-out infinite alternate;
-    }
-
-    @keyframes inclinarGentil {
-      0%, 100% { transform: rotate(0deg); }
-      35% { transform: rotate(-2.5deg); }
-      70% { transform: rotate(2.5deg); }
-    }
-
-    @keyframes animarCabezaHablando {
-      0% { transform: rotate(-2deg) translateY(0px); }
-      100% { transform: rotate(2.5deg) translateY(-2px); }
-    }
-
-    .ojos-chica {
-      transform-origin: center;
-      transform-box: fill-box;
-      animation: parpadeoNatural 4.2s infinite;
-    }
-
-    @keyframes parpadeoNatural {
-      0%, 93%, 100% { transform: scaleY(1); }
-      96.5% { transform: scaleY(0.08); }
-    }
-
-    .boca-chica {
-      transform-origin: center;
-      transform-box: fill-box;
-      transition: transform 0.1s ease;
-    }
-
-    .hablando .boca-chica {
-      animation: hablarBocaChica 0.24s infinite alternate;
-    }
-
-    @keyframes hablarBocaChica {
-      0% { transform: scaleY(0.55) scaleX(0.95); }
-      100% { transform: scaleY(1.75) scaleX(1.08); }
-    }
-
-    .mano-saludo {
-      transform-origin: 106px 104px;
-      animation: saludoSuave 3.8s ease-in-out infinite;
-    }
-
-    .hablando .mano-saludo {
-      animation: saludoHablando 0.8s ease-in-out infinite alternate;
-    }
-
-    @keyframes saludoSuave {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-10deg); }
-    }
-
-    @keyframes saludoHablando {
-      0% { transform: rotate(-6deg); }
-      100% { transform: rotate(10deg); }
-    }
-
-    .zona-chat-luna {
-      flex: 1;
-      width: 100%;
-    }
-
-    .historial-chat {
-      max-height: 190px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding-right: 4px;
-      margin-bottom: 8px;
-    }
-
-    .burbuja-luna {
-      background: rgba(15, 23, 42, 0.82);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: 14px;
-      padding: 10px 13px;
-      font-size: 1rem;
-      line-height: 1.5;
-      text-align: left;
-    }
-
-    .burbuja-luna strong {
-      color: var(--verde);
-    }
-
-    .burbuja-usuario {
-      align-self: flex-end;
-      background: rgba(37, 99, 235, 0.3);
-      border: 1px solid rgba(147, 197, 253, 0.45);
-      border-radius: 14px;
-      padding: 8px 12px;
-      font-size: 0.94rem;
-      color: #e0f2fe;
-      max-width: 90%;
-      text-align: left;
-    }
-
-    .barra-edades {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    @media (max-width: 720px) {
-      .barra-edades { grid-template-columns: 1fr; }
-    }
-
-    .btn-edad {
-      position: relative;
-      min-height: 46px;
-      background: var(--tarjeta);
-      color: var(--texto);
-      border: 2.5px solid var(--borde);
-      border-radius: 14px;
-      padding: 10px 12px;
-      font-size: 0.94rem;
-      font-weight: 700;
-      text-align: center;
-      cursor: pointer;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    .btn-edad.activa {
-      border-color: var(--amarillo);
-      background: #292108;
-      color: #fef08a;
-    }
-
-    .barra-ciudades {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .btn-ciudad {
-      position: relative;
-      min-height: 42px;
-      background: var(--tarjeta);
-      color: var(--texto);
-      border: 2px solid var(--borde);
-      border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    .btn-ciudad.activa {
-      border-color: var(--celeste);
-      background: #0c2742;
-      color: #7dd3fc;
-    }
-
-    .btn-gps {
-      border-color: var(--verde);
-      color: #86efac;
-    }
-
-    .borrador-habla {
-      background: #0b1222;
-      border: 2px dashed var(--celeste);
-      border-radius: 14px;
-      padding: 12px 14px;
-      margin-bottom: 14px;
-      color: #e2e8f0;
-      font-size: 0.94rem;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .zona-pregunta {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-bottom: 16px;
-    }
-
-    .zona-pregunta input {
-      flex: 1 1 220px;
-      min-height: 46px;
-      background: #0b1222;
-      color: var(--texto);
-      border: 2px solid var(--borde);
-      border-radius: 14px;
-      padding: 12px 14px;
-      font-size: 1rem;
-    }
-
-    .boton-luna {
-      position: relative;
-      min-height: 48px;
-      background: var(--tarjeta);
-      color: var(--texto);
-      border: 3px solid var(--celeste);
-      border-radius: 16px;
-      padding: 12px 16px;
-      font-size: 0.98rem;
-      font-weight: 800;
-      cursor: pointer;
-      text-align: center;
-      overflow: hidden;
-      transition: transform 0.15s, border-color 0.2s;
-      touch-action: manipulation;
-    }
-
-    .grid-apoyos {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    @media (max-width: 900px) {
-      .grid-apoyos { grid-template-columns: 1fr; }
-    }
-
-    .tarjeta-apoyo {
-      position: relative;
-      background: var(--tarjeta);
-      border: 2.5px solid var(--borde);
-      border-radius: 16px;
-      padding: 12px 14px;
-      cursor: pointer;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    .tarjeta-apoyo.activo {
-      border-color: var(--morado);
-      background: #251738;
-    }
-
-    .fijando {
-      border-color: var(--amarillo) !important;
-      transform: scale(1.02);
-    }
-
-    .layout {
-      max-width: 1380px;
-      margin: 0 auto 28px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 18px;
-    }
-
-    @media (min-width: 1024px) {
-      .layout {
-        grid-template-columns: 1.15fr 1fr;
-        gap: 20px;
-      }
-    }
-
-    .grid-lugares {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-    }
-
-    .tarjeta-lugar {
-      position: relative;
-      background: var(--tarjeta);
-      border: 3px solid var(--borde);
-      border-radius: 18px;
-      padding: 16px;
-      cursor: pointer;
-      overflow: hidden;
-      touch-action: manipulation;
-    }
-
-    .tarjeta-lugar.elegido {
-      border-color: var(--verde);
-      background: #052e16;
-    }
-
-    .tarjeta-lugar h3 {
-      margin: 0 0 6px;
-      color: var(--celeste);
-      font-size: 1.04rem;
-    }
-
-    .tarjeta-lugar p {
-      margin: 0 0 8px;
-      font-size: 0.92rem;
-      color: #e2e8f0;
-    }
-
-    .rampa-tag {
-      display: inline-block;
-      background: rgba(34, 197, 94, 0.18);
-      color: #86efac;
-      border: 1px solid var(--verde);
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 700;
-    }
-
-    .barra-fijacion {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      height: 8px;
-      width: 0%;
-      background: var(--amarillo);
-      transition: width 0.05s linear;
-    }
-
-    #mapa {
-      width: 100%;
-      height: clamp(300px, 50vh, 450px);
-      border-radius: 16px;
-      border: 2px solid var(--borde);
-      z-index: 1;
-    }
-
-    .estado-box {
-      margin-top: 12px;
-      padding: 12px 14px;
-      background: var(--tarjeta);
-      border-radius: 14px;
-      border-left: 5px solid var(--celeste);
-      font-size: 0.92rem;
-      line-height: 1.45;
-    }
-
-    #indicador-mirada {
-      position: fixed;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      border: 4px solid var(--amarillo);
-      background: rgba(250, 204, 21, 0.25);
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 9999;
-      display: none;
-    }
-
-    #video-rostro {
-      display: none;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VozMotora+</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://webgazer.cs.brown.edu/webgazer.js"></script>
+<style>
+:root{--bg:#070b14;--p:#111a2e;--c:#18243d;--b:#334155;--cel:#38bdf8;--ver:#22c55e;--am:#facc15;--mor:#c084fc;--t:#f8fafc}
+body.visual{font-size:20px;--bg:#000;--p:#111;--c:#1c1c1c;--b:#facc15}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(circle at 15% 0%,#12254a,var(--bg) 55%);color:var(--t);min-height:100vh;padding:14px}
+header{max-width:1400px;margin:0 auto 14px;background:var(--p);border:2px solid var(--b);border-radius:20px;padding:16px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:1.7rem}h1 span{color:var(--cel)}
+header p{margin:2px 0 0;color:#cbd5e1;font-size:.9rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px}
+.mir{position:relative;overflow:hidden;cursor:pointer;touch-action:manipulation}
+.btn{min-height:42px;border-radius:12px;padding:8px 14px;font-weight:800;border:2px solid var(--b);background:var(--c);color:var(--t);transition:.15s}
+.btn:hover{transform:translateY(-2px);border-color:var(--cel)}
+.btn.on{border-color:var(--ver);color:#86efac}.btn.off{opacity:.6;border-color:#f87171;color:#fecaca}
+.todo{background:linear-gradient(90deg,#0284c7,#22c55e);border:0;color:#fff}
+.fix{position:absolute;left:0;bottom:0;height:7px;width:0;background:var(--am)}
+.fijando{border-color:var(--am)!important;transform:scale(1.03)}
+.layout{max-width:1400px;margin:auto;display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:1000px){.layout{grid-template-columns:1fr 380px}}
+.panel{background:var(--p);border:2px solid var(--b);border-radius:20px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;color:var(--cel);font-size:1.15rem}
+.ciudades{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ciudades .btn{border-radius:999px}.ciudades .btn.act{border-color:var(--cel);background:#0c2742}
+#mapa{height:clamp(300px,48vh,440px);border-radius:16px;border:2px solid var(--b)}
+.lugares{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.lugar{position:relative;overflow:hidden;background:var(--c);border:3px solid var(--b);border-radius:16px;padding:14px;cursor:pointer;transition:.2s}
+.lugar:hover{transform:translateY(-3px)}.lugar.sel{border-color:var(--ver);background:#052e16}
+.lugar h3{margin:0 0 6px;color:var(--cel);font-size:1rem}.lugar p{margin:0 0 8px;font-size:.9rem}
+.tag{background:rgba(34,197,94,.18);border:1px solid var(--ver);color:#86efac;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700}
+.info{margin-top:12px;padding:12px;background:var(--c);border-left:5px solid var(--cel);border-radius:12px;font-size:.92rem}
+.apoyos{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
+.apoyos .btn.act,.edades .btn.act{border-color:var(--am);background:#292108;color:#fef08a}
+.edades{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+/* LADO: Luna + cámara */
+aside{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 24px)}
+.luna{background:linear-gradient(160deg,#14284d,#10213a);border:2px solid var(--cel);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.avatar{width:150px;height:150px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 25%,#e0f2fe,#7dd3fc);border:4px solid var(--cel);box-shadow:0 0 28px rgba(56,189,248,.45);overflow:hidden;animation:resp 4s ease-in-out infinite}
+.avatar.habla{border-color:var(--ver);box-shadow:0 0 36px rgba(34,197,94,.8)}
+.avatar svg{width:100%;height:100%}
+@keyframes resp{50%{transform:translateY(-5px)}}
+.cab{transform-origin:72px 80px;animation:incl 5s ease-in-out infinite}.habla .cab{animation:incl .7s ease-in-out infinite alternate}
+@keyframes incl{0%,100%{transform:rotate(0)}35%{transform:rotate(-3deg)}70%{transform:rotate(3deg)}}
+.ojos{transform-box:fill-box;transform-origin:center;animation:parp 4s infinite}
+@keyframes parp{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.boca{transform-box:fill-box;transform-origin:center}.habla .boca{animation:bo .22s infinite alternate}
+@keyframes bo{from{transform:scaleY(.6)}to{transform:scaleY(1.9)}}
+.mano{transform-origin:112px 118px;animation:sal 3s ease-in-out infinite}
+@keyframes sal{50%{transform:rotate(-14deg)}}
+.estado{text-align:center;font-size:.8rem;color:#bae6fd}
+.chat{overflow-y:auto;max-height:240px;display:flex;flex-direction:column;gap:7px}
+.bl{background:rgba(15,23,42,.85);border:1px solid rgba(56,189,248,.5);border-radius:14px;padding:9px 12px;font-size:.95rem;line-height:1.45}
+.bu{align-self:flex-end;background:rgba(37,99,235,.35);border-radius:14px;padding:7px 11px;font-size:.9rem}
+.entrada{display:flex;gap:6px}
+.entrada input{flex:1;min-width:0;background:#0b1222;color:var(--t);border:2px solid var(--b);border-radius:12px;padding:10px;font-size:.95rem}
+.cam{background:var(--p);border:2px solid var(--mor);border-radius:18px;padding:10px;text-align:center}
+.cam video{width:100%;max-height:150px;border-radius:12px;background:#000;transform:scaleX(-1);object-fit:cover}
+.cam small{display:block;margin-top:6px;color:#e9d5ff}
+.guia{position:fixed;left:50%;transform:translateX(-50%);z-index:9500;pointer-events:none;background:rgba(15,23,42,.9);border:2px solid var(--am);color:#fef08a;padding:4px 14px;border-radius:999px;font-size:.8rem;font-weight:700;opacity:.6}
+#g1{top:6px}#g2{bottom:6px}.guia.act{opacity:1;background:rgba(250,204,21,.3)}
+#punto{position:fixed;width:34px;height:34px;border-radius:50%;border:4px solid var(--am);background:rgba(250,204,21,.25);transform:translate(-50%,-50%);pointer-events:none;z-index:9999;display:none}
+#inicio{position:fixed;inset:0;z-index:20000;background:rgba(7,11,20,.93);display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;text-align:center;padding:20px}
+#inicio .btn{font-size:1.3rem;padding:16px 30px}
+#webgazerVideoContainer,#webgazerFaceOverlay,#webgazerFaceFeedbackBox{display:none!important}
+</style>
+<style>
+:root{--bg:#f0f9ff;--p:#fff;--c:#f4faff;--b:#bae6fd;--cel:#0284c7;--ver:#16a34a;--am:#f59e0b;--mor:#38bdf8;--t:#0f172a}
+body{background:linear-gradient(180deg,#e0f2fe,#fff 45%,#f0f9ff) fixed;color:#0f172a}
+body.visual{--b:#0f172a;background:#fff;font-size:20px}
+@keyframes ent{from{opacity:0;transform:translateY(14px)}}
+header{background:linear-gradient(120deg,#fff,#e0f2fe);box-shadow:0 10px 30px rgba(2,132,199,.15);animation:ent .6s both}
+.panel,.luna,.cam{box-shadow:0 10px 28px rgba(2,132,199,.12);animation:ent .7s both}
+.logo{width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,#0284c7,#38bdf8);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(2,132,199,.35);animation:flot 3s ease-in-out infinite}
+@keyframes flot{50%{transform:translateY(-4px) rotate(-3deg)}}
+h1 span{color:#0ea5e9}
+header p,.estado,.cam small{color:#475569}
+.btn{background:#fff;color:#0f172a;box-shadow:0 2px 6px rgba(2,132,199,.12)}
+.btn.on,.apoyos .btn.act,.edades .btn.act,.ciudades .btn.act{background:#e0f2fe;color:#0369a1;border-color:#0284c7}
+.btn.off{background:#fff1f2;color:#be123c;border-color:#fda4af}
+.lugar{box-shadow:0 4px 12px rgba(2,132,199,.1)}.lugar.sel{background:#dcfce7}.lugar p{color:#334155}.tag{color:#166534}
+.info{background:#f0f9ff;color:#0f172a}
+.hero{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#0284c7,#38bdf8);color:#fff;border-radius:18px;padding:14px 18px;margin-bottom:16px;box-shadow:0 10px 24px rgba(2,132,199,.3);animation:ent .5s both}
+.pulso{width:12px;height:12px;border-radius:50%;background:#fff;animation:pu 1.4s infinite}
+@keyframes pu{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
+.luna{background:linear-gradient(160deg,#fff,#e0f2fe);border-color:#7dd3fc}
+.bl{background:#fff;color:#0f172a;border-color:#bae6fd}.bu{background:#0284c7;color:#fff}
+.entrada input{background:#fff;color:#0f172a}
+.guia{background:#fff;color:#92400e}
+.avatar{width:210px;height:230px;border-radius:30px;background:radial-gradient(circle at 50% 30%,#fff,#bae6fd);border:3px solid #7dd3fc;box-shadow:0 12px 30px rgba(2,132,199,.3)}
+.avatar svg{transition:transform .2s ease-out}
+.avatar.habla{border-color:#16a34a;box-shadow:0 0 34px rgba(34,197,94,.55)}
+.cab{transform-origin:100px 160px}
+.manos{transform-origin:100px 208px;animation:man 3s ease-in-out infinite}.habla .manos{animation-duration:.6s}
+@keyframes man{50%{transform:translateY(-3px)}}
+</style>
+<style>
+:root{--luna:url("data:image/jpeg;base64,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")}
+@media(min-width:820px){.layout{grid-template-columns:1fr 380px}}
+body{padding-top:44px}.guia{font-size:.72rem;opacity:.5}#g1{top:4px}#g2{bottom:4px}
+#webgazerVideoContainer,#webgazerVideoFeed,#webgazerFaceOverlay,#webgazerFaceFeedbackBox,#webgazerGazeDot{display:none!important}
+.muneco{width:38px;height:38px;border-radius:50%;background:#fff;border:3px solid #0284c7;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 10px rgba(0,0,0,.3)}
+.avatar{width:min(270px,75vw);height:auto;aspect-ratio:554/554;background:#fff;border-radius:28px;perspective:700px}
+.av3d{position:relative;width:100%;height:100%;transition:transform .2s ease-out}
+.sw{position:absolute;inset:0;transform-origin:50% 92%;animation:sway 6s ease-in-out infinite}
+.habla .sw{animation-duration:1.4s}
+@keyframes sway{0%,100%{transform:rotate(0) scale(1)}30%{transform:rotate(-1.8deg) scale(1.012)}65%{transform:rotate(1.8deg) scale(1.012)}}
+.fig,.mn{position:absolute;inset:0;background:var(--luna) center/100% 100% no-repeat}
+.mn{clip-path:inset(87% 40% 2% 40%);transform-origin:50% 92%;animation:mano 3s ease-in-out infinite}
+.habla .mn{animation-duration:.7s}
+@keyframes mano{50%{transform:rotate(-5deg) translateY(-3px)}}
+.parp{position:absolute;width:9.5%;height:10%;background:#f7dcc2;border-bottom:3px solid #4a2c1a;border-radius:50% 50% 45% 45%;transform:translate(-50%,-50%) scaleY(0);transform-origin:top;animation:parp 4.5s infinite}
+@keyframes parp{0%,92%,100%{transform:translate(-50%,-50%) scaleY(0)}95%{transform:translate(-50%,-50%) scaleY(1)}}
+.boca3{position:absolute;left:52%;top:51.5%;width:5.5%;height:3.6%;background:#a8294a;border-radius:0 0 50% 50%;transform:translate(-50%,-50%) scaleY(0);transform-origin:top;opacity:0}
+.habla .boca3{opacity:1;animation:hb .22s infinite alternate}
+@keyframes hb{from{transform:translate(-50%,-50%) scaleY(.25)}to{transform:translate(-50%,-50%) scaleY(1)}}
+</style>
+<style>.pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.pasos div{background:#e0f2fe;border-radius:14px;padding:12px;font-weight:600}.pasos b{display:inline-flex;width:28px;height:28px;border-radius:50%;background:#0284c7;color:#fff;align-items:center;justify-content:center;margin-right:8px}</style>
+<style>a.btn{text-decoration:none;display:inline-flex;align-items:center}.entrada input+input{max-width:180px}</style>
+<style>#alarma{position:fixed;inset:0;z-index:30000;background:rgba(127,29,29,.88);display:flex;align-items:center;justify-content:center;padding:16px}#alarma[hidden]{display:none}.alcaja{background:#fff;border-radius:24px;padding:22px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:12px;text-align:center}.alcaja h2{margin:0;color:#b91c1c;font-size:1.6rem}.alcaja .btn{font-size:1.1rem;min-height:56px}</style>
 </head>
 <body>
+<div class="guia" id="g1">👁️ Mira arriba para SUBIR</div>
+<div class="guia" id="g2">👁️ Mira abajo para BAJAR</div>
 
-  <div class="guia-mirada-borde arriba" id="guia-arriba">👁️ Mira arriba para SUBIR</div>
-  <div class="guia-mirada-borde abajo" id="guia-abajo">👁️ Mira abajo para BAJAR</div>
+<header>
+  <div style="display:flex;align-items:center;gap:12px"><div class="logo"><svg viewBox="0 0 48 48" width="40" height="40"><circle cx="22" cy="9" r="4.5" fill="#fff"/><path d="M22 15v11h10" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M22 20l8 2" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/><circle cx="21" cy="32" r="8.5" stroke="#fff" stroke-width="3.4" fill="none"/><circle cx="21" cy="32" r="2" fill="#fff"/><circle cx="34" cy="38" r="3" fill="#bae6fd"/></svg></div><div><h1>Voz<span>Motora</span></h1><p>Accesibilidad para personas con discapacidad motora, visual y del habla</p></div></div>
+  <div class="bar">
+    <button class="btn mir on" id="b-luna" onclick="toggle('luna')">🌙 Luna: ON<span class="fix"></span></button>
+    <button class="btn mir on" id="b-voz" onclick="toggle('voz')">🎙️ Voz: ON<span class="fix"></span></button>
+    <button class="btn mir on" id="b-cam" onclick="toggle('cam')">📷 Cámara: ON<span class="fix"></span></button>
+    <button class="btn mir on" id="b-pest" onclick="toggle('pest')">😉 Pestañeo: 1=Sube / 2=Baja<span class="fix"></span></button>
+    <button class="btn mir" data-a="leer" onclick="decir(ultima,1)">📖 Leer<span class="fix"></span></button><button class="btn mir" data-a="pausa" onclick="speechSynthesis.pause()">⏸ Pausa<span class="fix"></span></button><button class="btn mir" data-a="cont" onclick="speechSynthesis.resume()">▶ Continúa<span class="fix"></span></button><button class="btn mir" data-a="para" onclick="speechSynthesis.cancel()">⏹ Para<span class="fix"></span></button><button class="btn mir" data-a="rep" onclick="decir(ultima,1)">🔁 Repetir<span class="fix"></span></button><button class="btn mir" data-a="calib" onclick="calibrar()">🎯 Calibrar<span class="fix"></span></button>
+    <button class="btn mir" data-a="sube" onclick="scroll_('subir',1)">⬆ Subir<span class="fix"></span></button>
+    <button class="btn mir" data-a="baja" onclick="scroll_('bajar',1)">⬇ Bajar<span class="fix"></span></button>
+  </div>
+</header>
+<section class="panel" style="max-width:1400px;margin:0 auto 16px"><h2>📘 Cómo usar en 3 pasos</h2><div class="pasos"><div><b>1</b>Mira o toca un botón</div><div><b>2</b>Mantén la mirada hasta que la barra amarilla se llene</div><div><b>3</b>Escucha a Luna o mira el mapa</div></div><p style="margin:10px 0 0;font-size:.9rem">😉 1 pestañeo sube la página · 2 pestañeos la bajan · Di “enviar” al final para mandar tu frase.</p></section>
 
-  <header>
-    <div class="marca-header">
-      <div class="identidad-marca">
-        <div class="logo-silla" aria-hidden="true">
-          <svg viewBox="0 0 48 48" width="36" height="36">
-            <circle cx="24" cy="10" r="4.5" fill="#fde68a" />
-            <path d="M22 15 L22 25 L31 25" stroke="#38bdf8" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
-            <path d="M22 20 L30 22" stroke="#fde68a" stroke-width="3.2" stroke-linecap="round" fill="none" />
-            <circle cx="21" cy="31" r="8.5" stroke="#22c55e" stroke-width="3.4" fill="none" />
-            <circle cx="21" cy="31" r="2" fill="#22c55e" />
-            <circle cx="33" cy="37" r="3" fill="#cbd5e1" />
-          </svg>
-        </div>
-        <div>
-          <h1>VozMotora<span>+</span></h1>
-          <p>Accesibilidad para discapacidad motora, visual y del habla</p>
-        </div>
-      </div>
+<div class="layout">
+<main>
+  <section class="hero"><span class="pulso"></span> 📍 Estás en: <b id="ubic">Detectando tu ubicación…</b></section>
+  <section class="panel"><h2>⚡ Ayuda rápida</h2><div class="ciudades"><button class="btn mir" data-a="q1" onclick="consulta('¿Cómo uso la página sin manos?')">🙌 ¿Cómo uso sin manos?<span class="fix"></span></button><button class="btn mir" data-a="q2" onclick="consulta('¿Qué significa la barra amarilla?')">🟨 ¿Qué es la barra amarilla?<span class="fix"></span></button><button class="btn mir" data-a="q3" onclick="consulta('¿Cómo pedir ayuda en la calle?')">🆘 ¿Cómo pedir ayuda?<span class="fix"></span></button><button class="btn mir" data-a="q4" onclick="consulta('¿Qué lugares accesibles hay cerca?')">♿ Lugares accesibles cerca<span class="fix"></span></button><button class="btn mir" data-a="q5" onclick="compartir()">📲 Compartir mi ubicación<span class="fix"></span></button><button class="btn mir" data-a="q6" onclick="perdido()">📍 Estoy perdido<span class="fix"></span></button></div></section>
+  <section class="panel"><h2>🚨 Emergencia y contacto de confianza</h2>
+    <div class="ciudades"><a class="btn mir" data-a="e105" href="tel:105">📞 Policía 105<span class="fix"></span></a><a class="btn mir" data-a="e106" href="tel:106">🚑 Ambulancia / hospital (SAMU 106)<span class="fix"></span></a></div>
+    <div class="entrada" style="margin:10px 0"><input id="cNom" placeholder="Nombre de tu familiar"><input id="cTel" type="tel" placeholder="Número de celular"><button class="btn mir" data-a="gc" onclick="guardarContacto()">💾 Guardar<span class="fix"></span></button></div>
+    <div class="ciudades"><button class="btn mir" data-a="lf" onclick="llamarFamiliar()">📞 Llamar a mi familiar<span class="fix"></span></button><button class="btn mir" data-a="dc" onclick="decirContacto()">🔊 Leer mi contacto<span class="fix"></span></button></div>
+  </section>
+  <section class="panel">
+    <h2>📍 ¿Dónde buscamos rampas?</h2>
+    <div class="ciudades" id="ciudades"></div>
+    <div class="entrada" style="margin-bottom:10px"><input id="busq" placeholder="Busca cualquier lugar del Perú (ciudad, distrito, calle…)" onkeydown="if(event.key==='Enter')buscarCiudad(this.value)"><button class="btn mir" data-a="busq" onclick="buscarCiudad($('busq').value)">🔎 Buscar<span class="fix"></span></button></div>
+    <div class="ciudades"><button class="btn mir" data-a="csalud" onclick="cerca('salud')">🏥 Salud<span class="fix"></span></button><button class="btn mir" data-a="cfarmacia" onclick="cerca('farmacia')">💊 Farmacia<span class="fix"></span></button><button class="btn mir" data-a="cbanco" onclick="cerca('banco')">🏦 Banco<span class="fix"></span></button><button class="btn mir" data-a="cmercado" onclick="cerca('mercado')">🛒 Mercado<span class="fix"></span></button><button class="btn mir" data-a="ccolegio" onclick="cerca('colegio')">🏫 Colegio<span class="fix"></span></button><button class="btn mir" data-a="cbano" onclick="cerca('bano')">🚻 Baños<span class="fix"></span></button><button class="btn mir" data-a="ccomida" onclick="cerca('comida')">🍽️ Comida<span class="fix"></span></button><button class="btn mir" data-a="cmunicipalidad" onclick="cerca('municipalidad')">🏛️ Municipalidad<span class="fix"></span></button></div>
+    <div id="mapa"></div>
+    <div class="info" id="info">Dime "búscame rampas en Satipo" o "¿cómo llego?".</div>
+    <div class="lugares" id="lugares"></div>
+  </section>
+  <section class="panel">
+    <h2>⚙️ Ajustes</h2>
+    <div class="edades" id="edades"></div>
+    <div class="apoyos" id="apoyos"></div>
+    <div class="info">📱 <b id="disp">…</b> | Ciudad: <b id="ciu">Satipo</b> | Voz: <b id="micro">Listo</b></div>
+  </section>
+</main>
 
-      <button class="btn-cmd objeto-mirada" id="toggle-luna" data-toggle="luna" onclick="alternarSistema('luna')">
-        🌙 Luna: ON
-        <span class="barra-fijacion"></span>
-      </button>
+<aside>
+  <div class="luna">
+    <div class="avatar" id="avatar"><div class="av3d" id="av3d"><div class="sw"><div class="fig"></div><div class="mn"></div><i class="parp" style="left:42.9%;top:42.3%"></i><i class="parp" style="left:60.4%;top:42.9%"></i><i class="boca3"></i></div></div></div>
+<div class="estado" id="estadoLuna">🌙 Luna te escucha</div>
+    <div class="chat" id="chat"><div class="bl"><b>🌙 Luna:</b> ¡Hola! ¿En qué te ayudo? Puedo buscar rampas, decirte cómo llegar, subir o bajar la página.</div></div>
+    <div class="entrada">
+      <input id="inp" placeholder="Escribe o habla…" onkeydown="if(event.key==='Enter')enviar()">
+      <button class="btn mir" data-a="enviar" onclick="enviar()">💬<span class="fix"></span></button>
+      <button class="btn mir" data-a="leer" onclick="decir(ultima,1)">🔊<span class="fix"></span></button>
+      <button class="btn mir" data-a="para" onclick="speechSynthesis.cancel()">⏹<span class="fix"></span></button>
     </div>
+  </div>
+  <div class="cam"><video id="video" autoplay playsinline muted></video><small>📷 Tu cámara (cara, ojos y pestañeo)</small></div>
+</aside>
+</div>
+<div id="alarma" hidden><div class="alcaja"><h2>🚨 Emergencia</h2><p id="alTxt">Llamaré a tu familiar en <b id="alN">10</b> segundos.</p>
+<button class="btn mir" data-a="al1" onclick="llamarFamiliar()">📞 Llamar a mi familiar<span class="fix"></span></button>
+<button class="btn mir" data-a="al2" onclick="llamar('106')">🚑 Ambulancia / hospital (106)<span class="fix"></span></button>
+<button class="btn mir" data-a="al3" onclick="llamar('105')">👮 Policía (105)<span class="fix"></span></button>
+<button class="btn mir" data-a="al4" onclick="cancelarAlarma()">✅ Estoy bien, cancelar<span class="fix"></span></button></div></div>
+<div id="punto"></div>
 
-    <div class="barra-comandos-rapidos" aria-label="Controles rápidos de VozMotora+">
-      <button type="button" class="btn-cmd activar-voz objeto-mirada" id="btn-activar-voz" data-accion="activar_voz" onclick="activarMicManual()">
-        Activar Voz
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd leer objeto-mirada" data-accion="leer_repetir" onclick="leerORepetir()">
-        Leer
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd pausa objeto-mirada" data-accion="pausar_voz" onclick="pausarVozLuna()">
-        Pausa
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd continua objeto-mirada" data-accion="continuar_voz" onclick="continuarVozLuna()">
-        Continua
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd para objeto-mirada" data-accion="parar_voz" onclick="pararVozLuna()">
-        Para
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd repetir objeto-mirada" data-accion="leer_repetir" onclick="leerORepetir()">
-        Repetir
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd camara-ojos objeto-mirada" id="toggle-camara" data-toggle="camara" onclick="alternarSistema('camara')">
-        Camara Ojos y Cara: ON
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd pestaneos objeto-mirada" id="toggle-pestaneos" data-toggle="pestaneos" onclick="alternarPestaneos()">
-        Pestaneos: ON (1=Sube / 2=Baja)
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd calibrar objeto-mirada" data-accion="calibrar_centro" onclick="calibrarCentroMirada()">
-        Calibrar Centro
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd mover-pag objeto-mirada" data-accion="bajar_pagina" onclick="desplazarPagina('bajar', true)">
-        Bajar Pagina
-        <span class="barra-fijacion"></span>
-      </button>
-      <button type="button" class="btn-cmd mover-pag objeto-mirada" data-accion="subir_pagina" onclick="desplazarPagina('subir', true)">
-        Subir Pagina
-        <span class="barra-fijacion"></span>
-      </button>
-    </div>
-  </header>
-
-  <main class="layout">
-    <div>
-      <section class="panel">
-        <!-- AVATAR + CHAT CONVERSACIONAL HUMANO -->
-        <div class="zona-avatar-luna">
-          <div class="marco-avatar" id="avatar-luna">
-            <svg id="svg-avatar-chica" viewBox="0 0 144 144" aria-label="Avatar de Luna, chica gentil">
-              <path d="M28 142 C32 108, 112 108, 116 142 Z" fill="#2563eb" />
-              <path d="M56 112 L72 128 L88 112" fill="none" stroke="#bfdbfe" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-
-              <g class="mano-saludo">
-                <path d="M104 122 Q118 102 114 86" stroke="#fde68a" stroke-width="11" fill="none" stroke-linecap="round" />
-                <circle cx="114" cy="84" r="7" fill="#fde68a" />
-              </g>
-
-              <g class="cabeza-chica">
-                <path d="M36 68 C34 32, 110 32, 108 68 C112 92, 106 110, 98 114 L46 114 C38 110, 32 92, 36 68 Z" fill="#3b2314" />
-                <ellipse cx="72" cy="70" rx="28" ry="31" fill="#fde68a" />
-                <path d="M44 62 C46 42, 98 42, 100 62 C90 52, 76 50, 68 58 C58 51, 49 54, 44 62 Z" fill="#3b2314" />
-                <path d="M92 38 A10 10 0 1 0 102 52 A8 8 0 1 1 92 38 Z" fill="#facc15" />
-                <ellipse cx="54" cy="77" rx="5.5" ry="3.2" fill="#fb7185" opacity="0.55" />
-                <ellipse cx="90" cy="77" rx="5.5" ry="3.2" fill="#fb7185" opacity="0.55" />
-                <path d="M53 60 Q59 56 65 60" stroke="#3b2314" stroke-width="2.4" fill="none" stroke-linecap="round" />
-                <path d="M79 60 Q85 56 91 60" stroke="#3b2314" stroke-width="2.4" fill="none" stroke-linecap="round" />
-
-                <g class="ojos-chica">
-                  <circle cx="59" cy="68" r="4.5" fill="#1e293b" />
-                  <circle cx="60.5" cy="66.5" r="1.6" fill="#ffffff" />
-                  <circle cx="85" cy="68" r="4.5" fill="#1e293b" />
-                  <circle cx="86.5" cy="66.5" r="1.6" fill="#ffffff" />
-                </g>
-
-                <path d="M72 70 L70.5 76 L73.5 77" stroke="#d97706" stroke-width="2" fill="none" stroke-linecap="round" />
-                <path class="boca-chica" d="M64 84 Q72 91 80 84 Q72 88 64 84 Z" fill="#e11d48" stroke="#be123c" stroke-width="1.5" />
-              </g>
-            </svg>
-          </div>
-
-          <div class="zona-chat-luna">
-            <div class="historial-chat" id="historial-chat">
-              <div class="burbuja-luna" id="respuesta-luna">
-                <strong>🌙 Luna:</strong> ¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Dime si quieres buscar rampas en Satipo, saber cómo llegar, o subir o bajar.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- EDAD: NIÑOS, ADOLESCENTES Y ADULTOS -->
-        <div class="barra-edades">
-          <button class="btn-edad objeto-mirada" data-edad="ninos" onclick="cambiarEdad('ninos')">
-            🧒 Niños (Simple y amable)
-            <span class="barra-fijacion"></span>
-          </button>
-          <button class="btn-edad objeto-mirada" data-edad="adolescentes" onclick="cambiarEdad('adolescentes')">
-            🧑 Adolescentes (Claro y cercano)
-            <span class="barra-fijacion"></span>
-          </button>
-          <button class="btn-edad objeto-mirada activa" data-edad="adultos" onclick="cambiarEdad('adultos')">
-            🧓 Adultos (Calmado y detallado)
-            <span class="barra-fijacion"></span>
-          </button>
-        </div>
-
-        <!-- UBICACIÓN GPS O CIUDADES -->
-        <div class="barra-ciudades">
-          <button class="btn-ciudad btn-gps objeto-mirada" data-accion="gps" onclick="detectarUbicacionActual()">
-            📍 ¿Dónde estoy? (GPS)
-            <span class="barra-fijacion"></span>
-          </button>
-          <button class="btn-ciudad objeto-mirada activa" data-ciudad-nombre="Satipo, Junín, Perú" onclick="buscarCiudadEnMapa('Satipo, Junín, Perú', true)">🌿 Satipo</button>
-          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Lima, Perú" onclick="buscarCiudadEnMapa('Lima, Perú', true)">🏙️ Lima</button>
-          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Huancayo, Junín, Perú" onclick="buscarCiudadEnMapa('Huancayo, Junín, Perú', true)">🏔️ Huancayo</button>
-          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Cusco, Perú" onclick="buscarCiudadEnMapa('Cusco, Perú', true)">🏛️ Cusco</button>
-          <button class="btn-ciudad objeto-mirada" data-ciudad-nombre="Arequipa, Perú" onclick="buscarCiudadEnMapa('Arequipa, Perú', true)">🌋 Arequipa</button>
-        </div>
-
-        <div class="borrador-habla" id="borrador-voz">
-          <span>🎙️ <strong>Escucha de voz:</strong> <span id="texto-escucha-vivo">Habla como persona: "Hola Luna", "Búscame rampas en Satipo", "¿Cómo llego?", "Subir" o "Bajar".</span></span>
-          <span>👁️ <strong>Pestaneos:</strong> 1 = Sube / 2 = Baja</span>
-        </div>
-
-        <div class="zona-pregunta">
-          <input type="text" id="input-pregunta" placeholder="Escribe o di: Hola Luna / Búscame rampas en Satipo / ¿Cómo llego? / Subir / Bajar..." onkeydown="if(event.key==='Enter'){ enviarFraseActual(); }" />
-          <button class="boton-luna objeto-mirada" data-accion="enviar_frase" onclick="enviarFraseActual()" style="padding:12px 18px;">
-            💬 Hablar con Luna
-            <span class="barra-fijacion"></span>
-          </button>
-        </div>
-
-        <!-- APOYOS PARA DISTINTAS DISCAPACIDADES -->
-        <div class="grid-apoyos">
-          <div class="tarjeta-apoyo objeto-mirada activo" data-apoyo="integral" onclick="elegirApoyo('integral')">
-            <strong>♿ Motora / Sin manos / Silla de ruedas</strong>
-            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">1 pestañeo sube, 2 baja; mira arriba/abajo, usa cabeza/ojos o habla.</div>
-            <div class="barra-fijacion"></div>
-          </div>
-          <div class="tarjeta-apoyo objeto-mirada" data-apoyo="habla_lenta" onclick="elegirApoyo('habla_lenta')">
-            <strong>🐢 Habla lenta / Pausas largas</strong>
-            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">Espera paciente antes de responder y repetición fácil.</div>
-            <div class="barra-fijacion"></div>
-          </div>
-          <div class="tarjeta-apoyo objeto-mirada" data-apoyo="visual" onclick="elegirApoyo('visual')">
-            <strong>👓 Apoyo visual y lectura clara</strong>
-            <div style="font-size:0.88em; color:#cbd5e1; margin-top:4px;">Letra grande, alto contraste y voz pausada.</div>
-            <div class="barra-fijacion"></div>
-          </div>
-        </div>
-
-        <div class="grid-lugares" id="lugares-grid"></div>
-
-        <div class="estado-box" id="estado-sensores">
-          📱 <strong>Dispositivo:</strong> <b id="texto-dispositivo">Detectando...</b> | <strong>Ciudad:</strong> <b id="texto-ciudad-actual">Satipo, Junín, Perú</b> | <strong>Edad:</strong> <b id="texto-edad-actual">Adultos</b> | <strong>Voz:</strong> <b id="estado-micro">Listo</b>.
-        </div>
-      </section>
-    </div>
-
-    <div>
-      <section class="panel">
-        <h2 style="margin-top:0; color: var(--celeste);" id="titulo-mapa">🗺️ Mapa de Rampas — Satipo</h2>
-        <div id="mapa"></div>
-        <div class="estado-box" id="info-mapa">
-          Dime "búscame rampas en Satipo" o "¿cómo llego?" y te guío paso a paso.
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <div id="indicador-mirada"></div>
-  <video id="video-rostro" autoplay playsinline muted></video>
-
-  <!-- MediaPipe Face Landmarker para rostro, cabeza y pestañas/parpadeo (1=Sube / 2=Baja) -->
-  <script type="module">
-    import { FaceLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
-
-    let faceLandmarker = null;
-    let streamRostro = null;
-    let estabaCerrado = false;
-    let conteoPestaneos = 0;
-    let timerConteoPestaneos = null;
-    let ultimoGiroCabeza = 0;
-
-    async function inicializarMediaPipeRostro() {
-      const video = document.getElementById("video-rostro");
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-
-      try {
-        streamRostro = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: 320, height: 240 },
-          audio: false
-        });
-        video.srcObject = streamRostro;
-        await video.play();
-
-        const vision = await FilesetResolver.forVisionTasks(
-          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
-        );
-        faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath:
-              "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-            delegate: "GPU"
-          },
-          outputFaceBlendshapes: true,
-          runningMode: "VIDEO",
-          numFaces: 1
-        });
-
-        window.__lunaDetenerRostro = () => {
-          if (streamRostro) {
-            streamRostro.getTracks().forEach((t) => t.stop());
-            streamRostro = null;
-          }
-        };
-
-        requestAnimationFrame(bucleRostroYPestanas);
-      } catch (e) {}
+<script type="module">
+import {FaceLandmarker,FilesetResolver} from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+let fl=null,stream=null,cerrado=false,n=0,tm=null,ult=0;
+window.__rostro=async()=>{
+  const v=document.getElementById('video');
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:320,height:240},audio:false});
+    v.srcObject=stream;await v.play();
+    if(!fl){
+      const vis=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      fl=await FaceLandmarker.createFromOptions(vis,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},outputFaceBlendshapes:true,runningMode:"VIDEO",numFaces:1});
     }
-
-    function bucleRostroYPestanas() {
-      const video = document.getElementById("video-rostro");
-      if (!window.__lunaEstadoCamara || !faceLandmarker || !video || video.readyState < 2) {
-        if (window.__lunaEstadoCamara) requestAnimationFrame(bucleRostroYPestanas);
-        return;
+    requestAnimationFrame(bucle);
+  }catch(e){window.__avisoCam&&window.__avisoCam()}
+};
+window.__rostroOff=()=>{stream&&stream.getTracks().forEach(t=>t.stop());stream=null};
+function bucle(){
+  if(!stream)return;
+  const v=document.getElementById('video');
+  if(fl&&v.readyState>=2){
+    const r=fl.detectForVideo(v,performance.now());
+    if(r.faceLandmarks&&r.faceLandmarks.length){
+      const nar=r.faceLandmarks[0][1],ah=Date.now(),o=window.__off||{x:0,y:0};
+      if(ah-ult>110&&(Math.abs(nar.x-.5)>.05||Math.abs(nar.y-.5)>.05)){
+        ult=ah;window.__punto((1-nar.x)*innerWidth+o.x,nar.y*innerHeight+o.y);
       }
-
-      const resultado = faceLandmarker.detectForVideo(video, performance.now());
-      if (resultado && resultado.faceLandmarks && resultado.faceLandmarks.length > 0) {
-        const landmarks = resultado.faceLandmarks[0];
-        const nariz = landmarks[1];
-        const ahora = Date.now();
-
-        if (nariz && ahora - ultimoGiroCabeza > 110) {
-          const offsetCentro = window.__lunaOffsetCentro || { x: 0, y: 0 };
-          const xPantalla = (1 - nariz.x) * window.innerWidth + offsetCentro.x;
-          const yPantalla = nariz.y * window.innerHeight + offsetCentro.y;
-          if (Math.abs(nariz.x - 0.5) > 0.05 || Math.abs(nariz.y - 0.5) > 0.05) {
-            ultimoGiroCabeza = ahora;
-            if (typeof window.__lunaProcesarPunto === "function") {
-              window.__lunaProcesarPunto(xPantalla, yPantalla);
-            }
-          }
-        }
-
-        if (window.__lunaPestaneosActivos && resultado.faceBlendshapes && resultado.faceBlendshapes.length > 0) {
-          const cats = resultado.faceBlendshapes[0].categories;
-          const blinkL = cats.find((c) => c.categoryName === "eyeBlinkLeft")?.score || 0;
-          const blinkR = cats.find((c) => c.categoryName === "eyeBlinkRight")?.score || 0;
-          const cerrados = blinkL > 0.62 && blinkR > 0.62;
-
-          if (cerrados && !estabaCerrado) {
-            estabaCerrado = true;
-            conteoPestaneos += 1;
-            clearTimeout(timerConteoPestaneos);
-            timerConteoPestaneos = setTimeout(() => {
-              const total = conteoPestaneos;
-              conteoPestaneos = 0;
-              if (typeof window.__lunaEjecutarPestaneos === "function") {
-                window.__lunaEjecutarPestaneos(total);
-              }
-            }, 650);
-          } else if (!cerrados) {
-            estabaCerrado = false;
-          }
-        }
-      }
-
-      requestAnimationFrame(bucleRostroYPestanas);
-    }
-
-    window.__lunaIniciarRostro = inicializarMediaPipeRostro;
-    window.addEventListener("DOMContentLoaded", () => {
-      setTimeout(() => {
-        if (window.__lunaEstadoCamara) inicializarMediaPipeRostro();
-      }, 900);
-    });
-  </script>
-
-  <!-- Lógica principal VozMotora+ y Luna -->
-  <script>
-    const estado = {
-      luna: true,
-      voz: true,
-      camara: true,
-      pestaneos: true,
-      apoyo: "integral",
-      edad: "adultos"
-    };
-    window.__lunaEstadoCamara = true;
-    window.__lunaPestaneosActivos = true;
-    window.__lunaOffsetCentro = { x: 0, y: 0 };
-
-    let ultimoPuntoMirada = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-    let ciudadActualNombre = "Satipo";
-    let coordsUsuarioGPS = null;
-    let lugaresActuales = [];
-    let lugarEnfocadoId = "";
-    let lugarSeleccionadoId = "";
-    let ultimaRespuestaLuna =
-      "¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Dime si quieres buscar rampas en Satipo, saber cómo llegar, o subir o bajar.";
-
-    let reconocimiento = null;
-    let escuchandoActivo = false;
-    let camaraWebgazerLista = false;
-    let fraseAcumulada = "";
-    let timerEsperaHabla = null;
-
-    const TIEMPO_FIJACION = 1500;
-    let elemFijado = null;
-    let tiempoInicio = 0;
-    let timerFijacion = null;
-    let ultimoLeido = "";
-    let ultimoScrollMirada = 0;
-
-    const RAMPAS_SATIPO_RESPALDO = [
-      {
-        id: "sat_plaza",
-        nombre: "Plaza Principal de Satipo — Accesos y Rampas",
-        coords: [-11.2538, -74.6382],
-        rampa: "Rampa de ingreso en veredas perimetrales y esquinas rebajadas",
-        comoLlegar: "Ve hacia el centro y la plaza principal de Satipo; ubica los cruces rebajados de las esquinas y avanza por el sendero nivelado sin gradas."
-      },
-      {
-        id: "sat_salud",
-        nombre: "Zona de Salud y Atención — Satipo",
-        coords: [-11.2519, -74.6361],
-        rampa: "Acceso nivelado y rampa para silla de ruedas en ingreso principal",
-        comoLlegar: "Desde el centro de Satipo, avanza unas cuadras hacia la zona de atención médica siguiendo la calle principal llana y busca la rampa de entrada."
-      },
-      {
-        id: "sat_comercio",
-        nombre: "Corredor Comercial y Av. Principal — Satipo",
-        coords: [-11.2554, -74.6398],
-        rampa: "Cruces con desnivel suave y veredas amplias para tránsito asistido",
-        comoLlegar: "Dirígete hacia la avenida principal comercial de Satipo y fíjate en las esquinas con rebaje de vereda para cruzar sin levantar la silla."
-      }
-    ];
-
-    const mapa = L.map("mapa").setView([-11.2538, -74.6382], 15);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(mapa);
-
-    let capaMarcadores = L.layerGroup().addTo(mapa);
-    let marcadores = {};
-
-    function getTiempoEsperaVoz() {
-      return estado.apoyo === "habla_lenta" ? 3000 : 1400;
-    }
-
-    function detectarTipoDispositivo() {
-      const ua = navigator.userAgent || "";
-      const ancho = window.innerWidth;
-      let tipo = "Computadora";
-      if (/Mobi|Android.*Mobile|iPhone/i.test(ua) || ancho < 640) {
-        tipo = "Celular";
-      } else if (/iPad|Tablet|Android(?!.*Mobile)/i.test(ua) || (ancho >= 640 && ancho < 1024)) {
-        tipo = "Tablet";
-      }
-      document.getElementById("texto-dispositivo").textContent = tipo;
-      return tipo;
-    }
-
-    function agregarBurbujaUsuario(texto) {
-      const hist = document.getElementById("historial-chat");
-      if (!hist || !texto) return;
-      const div = document.createElement("div");
-      div.className = "burbuja-usuario";
-      div.textContent = `Tú: ${texto}`;
-      hist.appendChild(div);
-      hist.scrollTop = hist.scrollHeight;
-    }
-
-    function agregarBurbujaLuna(texto) {
-      const hist = document.getElementById("historial-chat");
-      if (!hist || !texto) return;
-      const div = document.createElement("div");
-      div.className = "burbuja-luna";
-      div.innerHTML = `<strong>🌙 Luna:</strong> ${texto}`;
-      hist.appendChild(div);
-      hist.scrollTop = hist.scrollHeight;
-    }
-
-    function hablar(texto, repetir = false) {
-      if (!estado.luna || !estado.voz || !("speechSynthesis" in window)) return;
-      try {
-        window.speechSynthesis.cancel();
-        const avatar = document.getElementById("avatar-luna");
-        const frase = repetir ? `Te lo repito: ${texto}` : texto;
-        const msg = new SpeechSynthesisUtterance(frase);
-        msg.lang = "es-PE";
-        msg.rate = estado.apoyo === "visual" ? 0.88 : estado.edad === "ninos" ? 0.94 : 1.0;
-        msg.pitch = estado.edad === "ninos" ? 1.15 : 1.06;
-
-        msg.onstart = () => avatar.classList.add("hablando");
-        msg.onend = () => avatar.classList.remove("hablando");
-        msg.onerror = () => avatar.classList.remove("hablando");
-
-        window.speechSynthesis.speak(msg);
-      } catch (e) {}
-    }
-
-    function pausarVozLuna() {
-      if ("speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.pause();
-          document.getElementById("avatar-luna").classList.remove("hablando");
-          agregarBurbujaLuna("Pausé mi voz. Toca o di 'Continua' cuando quieras que siga.");
-        } catch (e) {}
+      if(window.__pest&&r.faceBlendshapes&&r.faceBlendshapes.length){
+        const c=r.faceBlendshapes[0].categories,g=k=>(c.find(x=>x.categoryName===k)||{}).score||0;
+        const cer=g('eyeBlinkLeft')>.62&&g('eyeBlinkRight')>.62;
+        if(cer&&!cerrado){cerrado=true;n++;clearTimeout(tm);tm=setTimeout(()=>{const t=n;n=0;window.__pestaneos(t)},650)}
+        else if(!cer)cerrado=false;
       }
     }
-
-    function continuarVozLuna() {
-      if ("speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.resume();
-          document.getElementById("avatar-luna").classList.add("hablando");
-          agregarBurbujaLuna("Continuo hablando contigo.");
-        } catch (e) {}
-      }
-    }
-
-    function pararVozLuna() {
-      if ("speechSynthesis" in window) {
-        try {
-          window.speechSynthesis.cancel();
-          document.getElementById("avatar-luna").classList.remove("hablando");
-          agregarBurbujaLuna("Detuve la voz. Dime o toca 'Leer' cuando quieras que te lea.");
-        } catch (e) {}
-      }
-    }
-
-    function decirLuna(texto, hablarTexto = true, repetir = false) {
-      if (!estado.luna) {
-        agregarBurbujaLuna("Ahorita estoy apagada. Si quieres que hablemos, toca o mira 'Luna: OFF'.");
-        document.getElementById("avatar-luna").classList.remove("hablando");
-        return;
-      }
-      if (!texto) return;
-      ultimaRespuestaLuna = texto;
-      agregarBurbujaLuna(texto);
-      if (hablarTexto) hablar(texto, repetir);
-    }
-
-    function cambiarEdad(nuevaEdad) {
-      estado.edad = nuevaEdad;
-      document.querySelectorAll(".btn-edad").forEach((b) => {
-        b.classList.toggle("activa", b.dataset.edad === nuevaEdad);
-      });
-      const etiquetas = { ninos: "Niños", adolescentes: "Adolescentes", adultos: "Adultos" };
-      document.getElementById("texto-edad-actual").textContent = etiquetas[nuevaEdad];
-
-      if (nuevaEdad === "ninos") {
-        decirLuna("¡Hola! Qué gusto saludarte. Dime si quieres subir o bajar, o si buscamos rampas para pasar tranquilito.", true, false);
-      } else if (nuevaEdad === "adolescentes") {
-        decirLuna("¡Hola! ¿Cómo va todo? Dime qué necesitas: buscamos rampas en Satipo, vemos cómo llegar o subimos/bajamos.", true, false);
-      } else {
-        decirLuna("¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Cuéntame si quieres buscar rampas en Satipo, cómo llegar, o subir y bajar.", true, false);
-      }
-    }
-
-    function desplazarPagina(direccion, anunciar = false) {
-      const paso = Math.max(380, Math.round(window.innerHeight * 0.72));
-      const actual = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
-      const destino = direccion === "bajar" ? actual + paso : Math.max(0, actual - paso);
-
-      window.scrollTo({ top: destino, behavior: "smooth" });
-      document.documentElement.scrollTop = destino;
-      document.body.scrollTop = destino;
-
-      if (anunciar) {
-        decirLuna(
-          direccion === "bajar"
-            ? "¡Listo! Ya bajé la página. Si quieres volver arriba, dime 'subir' o haz 1 pestañeo."
-            : "¡Listo! Ya subí la página. Si quieres ver más abajo, dime 'bajar' o haz 2 pestañeos.",
-          true,
-          false
-        );
-      }
-    }
-
-    function calibrarCentroMirada() {
-      const centroX = window.innerWidth / 2;
-      const centroY = window.innerHeight / 2;
-      window.__lunaOffsetCentro = {
-        x: centroX - ultimoPuntoMirada.x,
-        y: centroY - ultimoPuntoMirada.y
-      };
-      procesarMirada(centroX, centroY);
-      decirLuna("Listo, calibré el centro de tu mirada y tu rostro en la pantalla.", true, false);
-    }
-
-    function alternarPestaneos() {
-      estado.pestaneos = !estado.pestaneos;
-      window.__lunaPestaneosActivos = estado.pestaneos;
-      const btn = document.getElementById("toggle-pestaneos");
-      if (btn) {
-        btn.classList.toggle("apagado", !estado.pestaneos);
-      }
-      decirLuna(
-        estado.pestaneos
-          ? "Pestaneos activados: 1 pestañeo sube la página y 2 pestañeos bajan la página."
-          : "Pestaneos pausados.",
-        true,
-        false
-      );
-    }
-
-    window.__lunaEjecutarPestaneos = (cantidad) => {
-      if (!estado.pestaneos || !estado.camara) return;
-      if (cantidad === 1) {
-        desplazarPagina("subir", true);
-      } else if (cantidad >= 2) {
-        desplazarPagina("bajar", true);
-      }
-    };
-
-    function comprobarMiradaArribaAbajo(y) {
-      const alto = window.innerHeight || 1;
-      const guiaArriba = document.getElementById("guia-arriba");
-      const guiaAbajo = document.getElementById("guia-abajo");
-      const ahora = Date.now();
-
-      const mirandoArriba = y <= alto * 0.14;
-      const mirandoAbajo = y >= alto * 0.86;
-
-      if (guiaArriba) guiaArriba.classList.toggle("activa", mirandoArriba);
-      if (guiaAbajo) guiaAbajo.classList.toggle("activa", mirandoAbajo);
-
-      if ((mirandoArriba || mirandoAbajo) && ahora - ultimoScrollMirada > 480) {
-        ultimoScrollMirada = ahora;
-        desplazarPagina(mirandoArriba ? "subir" : "bajar", false);
-      }
-    }
-
-    function elegirApoyo(modo) {
-      estado.apoyo = modo;
-      document.body.classList.toggle("modo-visual", modo === "visual");
-      document.querySelectorAll(".tarjeta-apoyo").forEach((t) => {
-        t.classList.toggle("activo", t.dataset.apoyo === modo);
-      });
-
-      if (modo === "integral") {
-        decirLuna("Listo, ya ajusté todo para que uses voz, mirada, 1 o 2 pestañeos, cabeza o pestañas sin enredos.");
-      } else if (modo === "habla_lenta") {
-        decirLuna("Perfecto, voy a esperarte con más calma antes de contestar para que hables a tu ritmo.");
-      } else if (modo === "visual") {
-        decirLuna("Listo, puse letra más grande y contraste alto para que leas más cómodo.");
-      }
-    }
-
-    function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
-      const R = 6371000;
-      const dLat = ((lat2 - lat1) * Math.PI) / 180;
-      const dLon = ((lon2 - lon1) * Math.PI) / 180;
-      const a =
-        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos((lat1 * Math.PI) / 180) *
-          Math.cos((lat2 * Math.PI) / 180) *
-          Math.sin(dLon / 2) *
-          Math.sin(dLon / 2);
-      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-    }
-
-    function obtenerDireccionRelativa(lat1, lon1, lat2, lon2) {
-      const dLat = lat2 - lat1;
-      const dLon = lon2 - lon1;
-      if (Math.abs(dLat) < 0.0003 && Math.abs(dLon) < 0.0003) return "muy cerca de ti";
-      const ns = dLat >= 0 ? "norte" : "sur";
-      const eo = dLon >= 0 ? "este" : "oeste";
-      return `hacia el ${ns}-${eo}`;
-    }
-
-    function construirIndicacionLlegada(lugar) {
-      let extraGPS = "";
-      if (coordsUsuarioGPS) {
-        const metros = calcularDistanciaMetros(
-          coordsUsuarioGPS.lat,
-          coordsUsuarioGPS.lon,
-          lugar.coords[0],
-          lugar.coords[1]
-        );
-        const rumbo = obtenerDireccionRelativa(
-          coordsUsuarioGPS.lat,
-          coordsUsuarioGPS.lon,
-          lugar.coords[0],
-          lugar.coords[1]
-        );
-        extraGPS = ` Desde tu ubicación GPS está a unos ${metros} metros, ${rumbo}.`;
-      }
-      return `${lugar.comoLlegar || `Avanza hacia ${lugar.nombre} en ${ciudadActualNombre} buscando accesos nivelados y rampas.`}${extraGPS}`;
-    }
-
-    function renderizarLugares(lista, nombreCiudad) {
-      lugaresActuales = lista;
-      capaMarcadores.clearLayers();
-      marcadores = {};
-
-      const grid = document.getElementById("lugares-grid");
-      grid.innerHTML = "";
-
-      lista.forEach((l, idx) => {
-        if (idx === 0) {
-          lugarEnfocadoId = l.id;
-          lugarSeleccionadoId = l.id;
-        }
-
-        const card = document.createElement("div");
-        card.className = "tarjeta-lugar objeto-mirada" + (idx === 0 ? " elegido" : "");
-        card.dataset.lugar = l.id;
-        card.innerHTML = `
-          <h3>${l.nombre}</h3>
-          <p>${l.rampa}</p>
-          <span class="rampa-tag">♿ ${nombreCiudad}</span>
-          <div class="barra-fijacion"></div>
-        `;
-        card.addEventListener("click", () => {
-          lugarEnfocadoId = l.id;
-          seleccionarLugar(l.id, true, false);
-        });
-        grid.appendChild(card);
-
-        const m = L.marker(l.coords)
-          .addTo(capaMarcadores)
-          .bindPopup(`<b>${l.nombre}</b><br>${l.rampa}`);
-        m.on("click", () => {
-          lugarEnfocadoId = l.id;
-          seleccionarLugar(l.id, false, false);
-        });
-        marcadores[l.id] = m;
-      });
-
-      if (lista.length > 0) {
-        const primero = lista[0];
-        document.getElementById("info-mapa").innerHTML =
-          `<strong>📍 ${primero.nombre}:</strong> ${primero.rampa}. <em>Cómo llegar:</em> ${construirIndicacionLlegada(primero)}`;
-      }
-    }
-
-    function seleccionarLugar(id, hablarTexto = true, incluirComoLlegar = false) {
-      const lugar = lugaresActuales.find((l) => l.id === id);
-      if (!lugar) return;
-      lugarSeleccionadoId = id;
-
-      document.querySelectorAll(".tarjeta-lugar").forEach((c) => {
-        c.classList.toggle("elegido", c.dataset.lugar === id);
-      });
-
-      mapa.setView(lugar.coords, 16);
-      if (marcadores[id]) marcadores[id].openPopup();
-
-      const guiaLlegada = construirIndicacionLlegada(lugar);
-      const mensaje = incluirComoLlegar
-        ? `Para llegar a ${lugar.nombre} en ${ciudadActualNombre}: ${guiaLlegada}`
-        : `Aquí tienes ${lugar.nombre} en ${ciudadActualNombre}. ${lugar.rampa}. ${guiaLlegada}`;
-
-      decirLuna(mensaje, hablarTexto, false);
-      document.getElementById("info-mapa").innerHTML =
-        `<strong>📍 ${lugar.nombre}:</strong> ${lugar.rampa}. <em>Cómo llegar:</em> ${guiaLlegada}`;
-    }
-
-    function leerORepetir() {
-      decirLuna(ultimaRespuestaLuna, true, true);
-    }
-
-    function extraerCiudadDeFrase(texto) {
-      const limpio = texto.replace(/[¿?¡!.,]/g, " ").replace(/\s+/g, " ").trim();
-      const match = limpio.match(
-        /(?:viajar a|voy a|ir a|estoy en|en la ciudad de|ciudad de|rampas en|rampa en|accesibilidad en|en)\s+([a-záéíóúñ\s]{3,35})/i
-      );
-      if (match && match[1]) {
-        const candidato = match[1]
-          .replace(/\b(por favor|donde|dónde|hay|rampas|rampa|accesibilidad|para|silla|de|ruedas|busca|búscame|buscar)\b/gi, "")
-          .trim();
-        if (candidato.length >= 3) return candidato;
-      }
-      return limpio
-        .replace(/\b(búscame|buscame|busca|buscar|rampa|rampas|donde esta|dónde está|donde hay|dónde hay|como llego|cómo llego|llegar)\b/gi, "")
-        .trim();
-    }
-
-    async function cargarPuntosCercanos(lat, lon, nombreCiudad, etiquetaBase) {
-      const overpassQuery = `
-        [out:json][timeout:8];
-        (
-          node(around:2500,${lat},${lon})["wheelchair"="yes"];
-          way(around:2500,${lat},${lon})["wheelchair"="yes"];
-          node(around:2500,${lat},${lon})["ramp"="yes"];
-        );
-        out center 5;
-      `;
-
-      let puntos = [];
-      try {
-        const ovResp = await fetch("https://overpass-api.de/api/interpreter", {
-          method: "POST",
-          body: overpassQuery
-        });
-        const ovData = await ovResp.json();
-        if (ovData && Array.isArray(ovData.elements)) {
-          puntos = ovData.elements
-            .filter((el) => el.lat || (el.center && el.center.lat))
-            .slice(0, 4)
-            .map((el, i) => {
-              const pLat = el.lat || el.center.lat;
-              const pLon = el.lon || el.center.lon;
-              const rumbo = obtenerDireccionRelativa(lat, lon, pLat, pLon);
-              return {
-                id: `osm_${i}`,
-                nombre: el.tags && el.tags.name ? el.tags.name : `Acceso con rampa #${i + 1} (${nombreCiudad})`,
-                coords: [pLat, pLon],
-                rampa: "Acceso adaptado / rampa registrada en el mapa",
-                comoLlegar: `Desde el punto principal de ${nombreCiudad}, dirígete ${rumbo} siguiendo calles llanas y ubica el ingreso sin escalones.`
-              };
-            });
-        }
-      } catch (e) {}
-
-      if (puntos.length === 0) {
-        if (/satipo/i.test(nombreCiudad)) {
-          puntos = RAMPAS_SATIPO_RESPALDO.slice();
-        } else {
-          puntos = [
-            {
-              id: "ref_1",
-              nombre: `${etiquetaBase} en ${nombreCiudad}`,
-              coords: [lat, lon],
-              rampa: "Zona principal — busca esquinas rebajadas y rampas de ingreso",
-              comoLlegar: `Avanza hacia el centro de ${nombreCiudad} por rutas niveladas y fíjate en los rebajes de vereda y rampas de acceso.`
-            },
-            {
-              id: "ref_2",
-              nombre: `Atención y Servicios — ${nombreCiudad}`,
-              coords: [lat + 0.002, lon + 0.002],
-              rampa: "Área de servicios públicos y accesos en primer nivel",
-              comoLlegar: `Desde la plaza o punto central de ${nombreCiudad}, ve hacia la zona de servicios siguiendo veredas amplias sin gradas.`
-            }
-          ];
-        }
-      }
-
-      renderizarLugares(puntos, nombreCiudad);
-      return puntos;
-    }
-
-    async function buscarCiudadEnMapa(consultaCiudad, anunciarEnChat = true) {
-      const nombreBuscado = extraerCiudadDeFrase(consultaCiudad) || "Satipo";
-
-      if (anunciarEnChat) {
-        decirLuna(`A ver, déjame buscar ${nombreBuscado} y sus rampas en el mapa...`, true, false);
-      }
-
-      try {
-        const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(nombreBuscado + (nombreBuscado.toLowerCase().includes("peru") || nombreBuscado.toLowerCase().includes("perú") ? "" : ", Perú"))}`;
-        const geoResp = await fetch(geoUrl, { headers: { "Accept-Language": "es" } });
-        const geoData = await geoResp.json();
-
-        let lat = -11.2538;
-        let lon = -74.6382;
-        let nombreCorto = nombreBuscado.charAt(0).toUpperCase() + nombreBuscado.slice(1);
-        let nombreCompleto = `${nombreCorto}, Perú`;
-
-        if (geoData && geoData.length > 0) {
-          lat = parseFloat(geoData[0].lat);
-          lon = parseFloat(geoData[0].lon);
-          nombreCorto = geoData[0].display_name.split(",")[0];
-          nombreCompleto = geoData[0].display_name;
-        } else if (!/satipo/i.test(nombreBuscado)) {
-          decirLuna(
-            `No encontré "${nombreBuscado}" en el mapa. Intenta decirme otra ciudad como Satipo, Lima o Huancayo.`,
-            true,
-            false
-          );
-          return;
-        }
-
-        ciudadActualNombre = nombreCorto;
-        document.getElementById("titulo-mapa").textContent = `🗺️ Mapa de Rampas — ${nombreCorto}`;
-        document.getElementById("texto-ciudad-actual").textContent = nombreCompleto;
-        mapa.setView([lat, lon], 15);
-
-        const puntos = await cargarPuntosCercanos(lat, lon, nombreCorto, "Centro y Rampas");
-        const primero = puntos[0];
-        const guia = primero ? construirIndicacionLlegada(primero) : "";
-
-        if (anunciarEnChat) {
-          decirLuna(
-            `Listo, ya ubiqué ${nombreCorto} y encontré estas opciones de rampa: ${puntos.map((p) => p.nombre).join(", ")}. Para empezar por ${primero.nombre}: ${guia}`,
-            true,
-            false
-          );
-        }
-      } catch (e) {
-        if (/satipo/i.test(nombreBuscado)) {
-          ciudadActualNombre = "Satipo";
-          renderizarLugares(RAMPAS_SATIPO_RESPALDO, "Satipo");
-          if (anunciarEnChat) {
-            decirLuna(
-              `Aquí tienes rampas y accesos de referencia en Satipo: ${RAMPAS_SATIPO_RESPALDO[0].nombre}. ${RAMPAS_SATIPO_RESPALDO[0].comoLlegar}`,
-              true,
-              false
-            );
-          }
-        } else {
-          decirLuna("Ahorita no pude conectar con el mapa, pero dime qué más necesitas y te ayudo.", true, false);
-        }
-      }
-    }
-
-    function detectarUbicacionActual() {
-      if (!navigator.geolocation) {
-        decirLuna("Este navegador no me deja ver el GPS automático, pero dime en qué parte estás y te ubico.", true, false);
-        return;
-      }
-      decirLuna("Déjame ver dónde estás ahora para ubicar las rampas más cercanas...", true, false);
-
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          coordsUsuarioGPS = { lat, lon };
-          let ciudadDetectada = "Satipo";
-
-          try {
-            const revUrl = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`;
-            const revResp = await fetch(revUrl, { headers: { "Accept-Language": "es" } });
-            const revData = await revResp.json();
-            if (revData && revData.address) {
-              ciudadDetectada =
-                revData.address.city ||
-                revData.address.town ||
-                revData.address.village ||
-                revData.address.county ||
-                ciudadDetectada;
-              document.getElementById("texto-ciudad-actual").textContent = revData.display_name || ciudadDetectada;
-            }
-          } catch (e) {}
-
-          ciudadActualNombre = ciudadDetectada;
-          document.getElementById("titulo-mapa").textContent = `🗺️ Mapa de Rampas — ${ciudadDetectada}`;
-          mapa.setView([lat, lon], 16);
-
-          const puntos = await cargarPuntosCercanos(lat, lon, ciudadDetectada, "Tu ubicación actual");
-          const primero = puntos[0];
-          decirLuna(
-            `Estás en ${ciudadDetectada}. Ya te ubiqué en el mapa. Tienes ${puntos.map((p) => p.nombre).join(", ")}. Para ir a ${primero.nombre}: ${construirIndicacionLlegada(primero)}`,
-            true,
-            false
-          );
-        },
-        () => {
-          decirLuna("No me diste permiso de ubicación, pero dime que estás en Satipo o dime dónde estás y lo buscamos.", true, false);
-        }
-      );
-    }
-
-    function responderConversacion(raw) {
-      const q = raw.toLowerCase().trim();
-
-      if (/\b(bajar|baja|abajo|mas abajo|más abajo|desplaza abajo)\b/.test(q)) {
-        desplazarPagina("bajar", true);
-        return true;
-      }
-      if (/\b(subir|sube|arriba|mas arriba|más arriba|desplaza arriba)\b/.test(q)) {
-        desplazarPagina("subir", true);
-        return true;
-      }
-
-      if (/\b(repite|repetir|otra vez|no escuche|no escuché)\b/.test(q)) {
-        leerORepetir();
-        return true;
-      }
-
-      if (/\b(como llego|cómo llego|como llegar|cómo llegar|indicaciones|ruta|camino)\b/.test(q)) {
-        const objetivo = lugaresActuales.find((l) => l.id === lugarSeleccionadoId) || lugaresActuales[0];
-        if (objetivo) {
-          decirLuna(`Claro, te digo cómo llegar a ${objetivo.nombre}: ${construirIndicacionLlegada(objetivo)}`, true, false);
-        } else {
-          buscarCiudadEnMapa(ciudadActualNombre || "Satipo", true);
-        }
-        return true;
-      }
-
-      if (/\b(rampa|rampas|donde esta|dónde está|donde hay|dónde hay|silla de ruedas|accesible|accesibilidad)\b/.test(q)) {
-        const ciudadMencionada = /satipo/i.test(q) ? "Satipo" : extraerCiudadDeFrase(q);
-        if (ciudadMencionada && ciudadMencionada.toLowerCase() !== ciudadActualNombre.toLowerCase() && ciudadMencionada.length >= 3) {
-          buscarCiudadEnMapa(ciudadMencionada, true);
-          return true;
-        }
-        const lista = lugaresActuales.length > 0 ? lugaresActuales : RAMPAS_SATIPO_RESPALDO;
-        if (lugaresActuales.length === 0) renderizarLugares(lista, ciudadActualNombre);
-        const primero = lista[0];
-        decirLuna(
-          `En ${ciudadActualNombre} tengo ubicadas estas opciones: ${lista.map((l) => l.nombre).join(", ")}. La rampa principal es en ${primero.nombre}: ${construirIndicacionLlegada(primero)}`,
-          true,
-          false
-        );
-        return true;
-      }
-
-      if (/\b(donde estoy|dónde estoy|mi ubicacion|mi ubicación)\b/.test(q)) {
-        detectarUbicacionActual();
-        return true;
-      }
-
-      if (/\b(hola|buenos dias|buenas tardes|buenas noches|que tal|qué tal)\b/.test(q)) {
-        decirLuna(
-          "¡Hola! ¿Cómo estás? ¿En qué te ayudo hoy? Cuéntame si quieres buscar rampas en Satipo, saber cómo llegar, o subir o bajar.",
-          true,
-          false
-        );
-        return true;
-      }
-
-      if (/\b(como estas|cómo estás|como anda|cómo anda)\b/.test(q)) {
-        decirLuna(
-          "Aquí estoy súper bien, atenta contigo. ¿Cómo estás tú? Dime qué necesitas y lo vemos juntos.",
-          true,
-          false
-        );
-        return true;
-      }
-
-      if (/\b(en que me puedes ayudar|en qué me puedes ayudar|en que te puedo ayudar|en qué te puedo ayudar|que haces|qué haces)\b/.test(q)) {
-        decirLuna(
-          "Puedo conversar contigo, buscarte rampas en Satipo o en la ciudad que me digas, indicarte cómo llegar, o subir y bajar la página cuando me digas 'subir' o 'bajar'.",
-          true,
-          false
-        );
-        return true;
-      }
-
-      if (/\b(gracias|ok|vale|entiendo|listo|perfecto|muchas gracias)\b/.test(q) && q.split(/\s+/).length <= 4) {
-        decirLuna(
-          "¡Con mucho gusto! Aquí sigo contigo. ¿Quieres que busquemos alguna rampa, veamos cómo llegar, o subamos o bajemos?",
-          true,
-          false
-        );
-        return true;
-      }
-
-      return false;
-    }
-
-    function procesarConsulta(textoConsulta) {
-      const raw = (textoConsulta || "").trim();
-      if (!raw) return;
-
-      agregarBurbujaUsuario(raw);
-
-      if (responderConversacion(raw)) {
-        return;
-      }
-
-      const q = raw.toLowerCase();
-      const coincidente = lugaresActuales.find((l) =>
-        q.split(/\s+/).some((pal) => pal.length > 4 && l.nombre.toLowerCase().includes(pal))
-      );
-      if (coincidente) {
-        seleccionarLugar(coincidente.id, true, true);
-        return;
-      }
-
-      if (/\b(viajar|voy a|ir a|ciudad|satipo|lima|huancayo|cusco|arequipa|en |a |hacia )\b/.test(q) || q.split(/\s+/).length <= 3) {
-        buscarCiudadEnMapa(raw, true);
-        return;
-      }
-
-      decirLuna(
-        `Entiendo que me dices "${raw}". Dime si quieres que busque rampas en Satipo o en otra ciudad, que te diga cómo llegar, o que suba o baje la página.`,
-        true,
-        false
-      );
-    }
-
-    function enviarFraseActual() {
-      clearTimeout(timerEsperaHabla);
-      const input = document.getElementById("input-pregunta");
-      const texto = (fraseAcumulada || input.value || "").trim();
-      fraseAcumulada = "";
-      input.value = "";
-      if (texto) procesarConsulta(texto);
-    }
-
-    function alternarSistema(tipo) {
-      estado[tipo] = !estado[tipo];
-      actualizarBotonesEstado();
-
-      if (tipo === "camara") {
-        window.__lunaEstadoCamara = estado.camara;
-        if (estado.camara) {
-          iniciarWebgazer();
-          if (typeof window.__lunaIniciarRostro === "function") window.__lunaIniciarRostro();
-        } else {
-          detenerWebgazer();
-          if (typeof window.__lunaDetenerRostro === "function") window.__lunaDetenerRostro();
-        }
-      } else if (tipo === "voz") {
-        if (estado.voz) {
-          iniciarVozPaciente(true);
-          decirLuna("Ya encendí el micrófono y mi voz. Te escucho.", true, false);
-        } else {
-          detenerVozPaciente();
-        }
-      } else if (tipo === "luna") {
-        if (estado.luna) {
-          decirLuna("¡Hola! Ya volví a activarme. ¿En qué te ayudo?", true, false);
-        } else {
-          window.speechSynthesis.cancel();
-          decirLuna("", false, false);
-        }
-      }
-    }
-
-    function actualizarBotonesEstado() {
-      const bLuna = document.getElementById("toggle-luna");
-      const bCam = document.getElementById("toggle-camara");
-
-      bLuna.textContent = `🌙 Luna: ${estado.luna ? "ON" : "OFF"}`;
-      bLuna.classList.toggle("apagado", !estado.luna);
-
-      bCam.textContent = `Camara Ojos y Cara: ${estado.camara ? "ON" : "OFF"}`;
-      bCam.classList.toggle("apagado", !estado.camara);
-    }
-
-    function iniciarWebgazer() {
-      if (!estado.camara || typeof webgazer === "undefined") return;
-      try {
-        webgazer
-          .setGazeListener((data) => {
-            if (!data || !estado.camara) return;
-            procesarMirada(data.x + window.__lunaOffsetCentro.x, data.y + window.__lunaOffsetCentro.y);
-          })
-          .begin();
-        webgazer.showVideoPreview(true).showPredictionPoints(false);
-        camaraWebgazerLista = true;
-      } catch (e) {}
-    }
-
-    function detenerWebgazer() {
-      document.getElementById("indicador-mirada").style.display = "none";
-      if (typeof webgazer !== "undefined" && camaraWebgazerLista) {
-        try {
-          webgazer.pause();
-          webgazer.showVideoPreview(false);
-        } catch (e) {}
-      }
-    }
-
-    function activarMicManual() {
-      estado.voz = true;
-      actualizarBotonesEstado();
-      iniciarVozPaciente(true);
-    }
-
-    function iniciarVozPaciente(forzarReinicio = false) {
-      const elMicro = document.getElementById("estado-micro");
-      const elVivo = document.getElementById("texto-escucha-vivo");
-
-      if (!estado.voz) {
-        if (elMicro) elMicro.textContent = "Apagada";
-        return;
-      }
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        if (elMicro) elMicro.textContent = "Solo texto/botones";
-        return;
-      }
-
-      if (escuchandoActivo && !forzarReinicio) return;
-
-      try {
-        if (reconocimiento) {
-          try { reconocimiento.abort(); } catch (e) {}
-        }
-        reconocimiento = new SR();
-        reconocimiento.lang = "es-PE";
-        reconocimiento.continuous = true;
-        reconocimiento.interimResults = true;
-
-        reconocimiento.onstart = () => {
-          escuchandoActivo = true;
-          if (elMicro) elMicro.textContent = "Escuchando";
-          if (elVivo) elVivo.textContent = "Te estoy escuchando... habla con confianza.";
-        };
-
-        reconocimiento.onresult = (event) => {
-          if (!estado.voz || !estado.luna) return;
-          let parcial = "";
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            if (event.results[i].isFinal) {
-              fraseAcumulada = (fraseAcumulada + " " + event.results[i][0].transcript).trim();
-            } else {
-              parcial += event.results[i][0].transcript;
-            }
-          }
-
-          const mostrado = (fraseAcumulada + " " + parcial).trim();
-          document.getElementById("input-pregunta").value = mostrado;
-          if (elVivo) elVivo.textContent = `"${mostrado || "..."}"`;
-
-          clearTimeout(timerEsperaHabla);
-          timerEsperaHabla = setTimeout(() => {
-            const enviar = (fraseAcumulada || mostrado).trim();
-            fraseAcumulada = "";
-            document.getElementById("input-pregunta").value = "";
-            if (elVivo) elVivo.textContent = "Listo para escucharte de nuevo.";
-            if (enviar) procesarConsulta(enviar);
-          }, getTiempoEsperaVoz());
-        };
-
-        reconocimiento.onerror = (ev) => {
-          escuchandoActivo = false;
-          if (elMicro) {
-            elMicro.textContent = ev.error === "not-allowed" ? "Permite el micrófono" : "Reintentando";
-          }
-        };
-
-        reconocimiento.onend = () => {
-          escuchandoActivo = false;
-          if (estado.voz && estado.luna) {
-            setTimeout(() => {
-              if (estado.voz && estado.luna && !escuchandoActivo) {
-                try { reconocimiento.start(); } catch (e) {}
-              }
-            }, 400);
-          } else if (elMicro) {
-            elMicro.textContent = "Apagada";
-          }
-        };
-
-        reconocimiento.start();
-      } catch (e) {
-        if (elMicro) elMicro.textContent = "Listo";
-      }
-    }
-
-    function detenerVozPaciente() {
-      clearTimeout(timerEsperaHabla);
-      escuchandoActivo = false;
-      window.speechSynthesis.cancel();
-      const elMicro = document.getElementById("estado-micro");
-      if (elMicro) elMicro.textContent = "Apagada";
-      if (reconocimiento) {
-        try {
-          reconocimiento.abort();
-        } catch (e) {}
-      }
-    }
-
-    function ejecutarAccionElemento(objetivo) {
-      if (!objetivo) return;
-      const toggle = objetivo.dataset.toggle;
-      const accion = objetivo.dataset.accion;
-      const idLugar = objetivo.dataset.lugar;
-      const ciudadNombre = objetivo.dataset.ciudadNombre;
-      const apoyo = objetivo.dataset.apoyo;
-      const edad = objetivo.dataset.edad;
-
-      if (toggle === "pestaneos") alternarPestaneos();
-      else if (toggle) alternarSistema(toggle);
-      else if (edad) cambiarEdad(edad);
-      else if (apoyo) elegirApoyo(apoyo);
-      else if (ciudadNombre) buscarCiudadEnMapa(ciudadNombre, true);
-      else if (idLugar) {
-        lugarEnfocadoId = idLugar;
-        seleccionarLugar(idLugar, true, true);
-      } else if (accion === "activar_voz") activarMicManual();
-      else if (accion === "pausar_voz") pausarVozLuna();
-      else if (accion === "continuar_voz") continuarVozLuna();
-      else if (accion === "parar_voz") pararVozLuna();
-      else if (accion === "calibrar_centro") calibrarCentroMirada();
-      else if (accion === "gps") detectarUbicacionActual();
-      else if (accion === "enviar_frase") enviarFraseActual();
-      else if (accion === "leer_repetir") leerORepetir();
-      else if (accion === "bajar_pagina") desplazarPagina("bajar", true);
-      else if (accion === "subir_pagina") desplazarPagina("subir", true);
-    }
-
-    function procesarMirada(x, y) {
-      ultimoPuntoMirada = { x, y };
-      const puntero = document.getElementById("indicador-mirada");
-      puntero.style.display = "block";
-      puntero.style.left = x + "px";
-      puntero.style.top = y + "px";
-
-      comprobarMiradaArribaAbajo(y);
-
-      const el = document.elementFromPoint(x, y);
-      const objetivo = el ? el.closest(".objeto-mirada") : null;
-
-      if (objetivo && objetivo !== elemFijado) {
-        limpiarFijacion();
-        elemFijado = objetivo;
-        elemFijado.classList.add("fijando");
-        tiempoInicio = Date.now();
-
-        if (objetivo.dataset.lugar) {
-          lugarEnfocadoId = objetivo.dataset.lugar;
-          const lugar = lugaresActuales.find((l) => l.id === lugarEnfocadoId);
-          if (lugar && ultimoLeido !== lugar.nombre) {
-            hablar(lugar.nombre);
-            ultimoLeido = lugar.nombre;
-          }
-        }
-
-        timerFijacion = setInterval(() => {
-          const transcurrido = Date.now() - tiempoInicio;
-          const pct = Math.min((transcurrido / TIEMPO_FIJACION) * 100, 100);
-          const barra = elemFijado.querySelector(".barra-fijacion");
-          if (barra) barra.style.width = pct + "%";
-
-          if (pct >= 100) {
-            const target = elemFijado;
-            limpiarFijacion();
-            ejecutarAccionElemento(target);
-          }
-        }, 50);
-      } else if (!objetivo) {
-        limpiarFijacion();
-        ultimoLeido = "";
-      }
-    }
-
-    function limpiarFijacion() {
-      clearInterval(timerFijacion);
-      if (elemFijado) {
-        elemFijado.classList.remove("fijando");
-        const barra = elemFijado.querySelector(".barra-fijacion");
-        if (barra) barra.style.width = "0%";
-      }
-      elemFijado = null;
-    }
-
-    window.__lunaProcesarPunto = procesarMirada;
-
-    document.addEventListener("mousemove", (e) => {
-      procesarMirada(e.clientX, e.clientY);
-    });
-
-    document.addEventListener("pointerdown", () => {
-      if (estado.voz && !escuchandoActivo) {
-        iniciarVozPaciente(false);
-      }
-    }, { once: false });
-
-    window.addEventListener("resize", () => {
-      detectarTipoDispositivo();
-      mapa.invalidateSize();
-    });
-
-    window.addEventListener("DOMContentLoaded", () => {
-      detectarTipoDispositivo();
-      actualizarBotonesEstado();
-      renderizarLugares(RAMPAS_SATIPO_RESPALDO, "Satipo");
-      iniciarWebgazer();
-      iniciarVozPaciente(true);
-      buscarCiudadEnMapa("Satipo, Junín, Perú", false);
-    });
-  </script>
+  }
+  requestAnimationFrame(bucle);
+}
+</script>
+
+<script>
+const E={luna:true,voz:true,cam:true,pest:true,edad:'adultos',apoyo:'integral'};
+window.__pest=true;window.__off={x:0,y:0};
+let ciudad='Satipo',gps=null,lugares=[],selId='',ultima='',rec=null,escuchando=false,hablando=false,acum='',tEsp=null,ultPunto={x:innerWidth/2,y:innerHeight/2},ultScroll=0;
+const RESP=[
+{id:'p',nombre:'Plaza Principal de Satipo',coords:[-11.2538,-74.6382],rampa:'Esquinas rebajadas y veredas niveladas sin gradas',llegar:'Ve al centro de Satipo, a la plaza principal, y usa las esquinas rebajadas para cruzar.'},
+{id:'s',nombre:'Zona de Salud — Satipo',coords:[-11.2519,-74.6361],rampa:'Rampa para silla de ruedas en el ingreso principal',llegar:'Desde el centro avanza unas cuadras por la calle principal llana hasta la rampa de entrada.'},
+{id:'c',nombre:'Avenida Comercial — Satipo',coords:[-11.2554,-74.6398],rampa:'Cruces con desnivel suave y veredas amplias',llegar:'Ve a la avenida comercial y cruza por las esquinas con rebaje de vereda.'}];
+const $=id=>document.getElementById(id);let dirActual='';
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+/* mapa */
+const mapa=L.map('mapa').setView([-11.2538,-74.6382],15);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(mapa);
+const capa=L.layerGroup().addTo(mapa);let mk={};
+
+/* ajustes UI */
+[['ninos','🧒 Niños'],['adolescentes','🧑 Adolescentes'],['adultos','🧓 Adultos']].forEach(([k,t])=>{
+  const b=document.createElement('button');b.className='btn mir'+(k==='adultos'?' act':'');b.dataset.e=k;b.innerHTML=t+'<span class="fix"></span>';b.onclick=()=>{E.edad=k;document.querySelectorAll('#edades .btn').forEach(x=>x.classList.toggle('act',x===b));decir('¡Hola! Ya hablo de forma adecuada para ti. ¿Qué necesitas?',1)};$('edades').appendChild(b)});
+[['integral','♿ Motora / silla de ruedas'],['habla_lenta','🐢 Habla lenta'],['visual','👓 Apoyo visual']].forEach(([k,t])=>{
+  const b=document.createElement('button');b.className='btn mir'+(k==='integral'?' act':'');b.dataset.p=k;b.innerHTML=t+'<span class="fix"></span>';b.onclick=()=>{E.apoyo=k;document.body.classList.toggle('visual',k==='visual');document.querySelectorAll('#apoyos .btn').forEach(x=>x.classList.toggle('act',x===b));decir(k==='habla_lenta'?'Te espero con calma para que hables a tu ritmo.':k==='visual'?'Puse letra grande y alto contraste.':'Listo, puedes usar voz, mirada, cabeza y pestañeos.',1)};$('apoyos').appendChild(b)});
+[['gps','📍 ¿Dónde estoy?']].forEach(([k,t])=>{
+  const b=document.createElement('button');b.className='btn mir'+(k==='Satipo, Junín, Perú'?' act':'');b.dataset.c=k;b.innerHTML=t+'<span class="fix"></span>';
+  b.onclick=()=>{document.querySelectorAll('#ciudades .btn').forEach(x=>x.classList.toggle('act',x===b));k==='gps'?ubicar():buscarCiudad(k)};$('ciudades').appendChild(b)});
+
+/* chat y voz de Luna */
+function burbuja(t,u){const d=document.createElement('div');d.className=u?'bu':'bl';d.innerHTML=u?'Tú: '+t:'<b>🌙 Luna:</b> '+t;$('chat').appendChild(d);$('chat').scrollTop=1e5}
+function hablar(t){
+  if(!E.luna||!E.voz||!('speechSynthesis' in window))return;
+  speechSynthesis.cancel();
+  const m=new SpeechSynthesisUtterance(t);m.lang='es-PE';
+  m.rate=E.apoyo==='visual'?.88:1;m.pitch=E.edad==='ninos'?1.15:1.06;
+  m.onstart=()=>{window.oyo=true;hablando=true;$('avatar').classList.add('habla');$('estadoLuna').textContent='🌙 Luna está hablando…'};
+  m.onend=m.onerror=()=>{setTimeout(()=>{hablando=false},500);$('avatar').classList.remove('habla');$('estadoLuna').textContent='🌙 Luna te escucha'};
+  speechSynthesis.speak(m);
+}
+function decir(t,voz){if(!t)return;if(!E.luna){burbuja('Estoy apagada. Toca "Luna: ON" para activarme.');return}ultima=t;burbuja(t);if(voz)hablar(t)}
+
+/* página */
+function scroll_(d,anun){
+  const p=Math.max(380,innerHeight*.72),a=scrollY,dest=d==='bajar'?a+p:Math.max(0,a-p);
+  scrollTo({top:dest,behavior:'smooth'});
+  if(anun)decir(d==='bajar'?'Listo, bajé la página.':'Listo, subí la página.',1);
+}
+function calibrar(){window.__off={x:innerWidth/2-ultPunto.x,y:innerHeight/2-ultPunto.y};decir('Calibré el centro de tu mirada.',1)}
+window.__pestaneos=c=>{if(!E.pest||!E.cam)return;c===1?scroll_('subir',1):scroll_('bajar',1)};
+function miradaBordes(y){
+  const a=y<=innerHeight*.14,b=y>=innerHeight*.86;
+  $('g1').classList.toggle('act',a);$('g2').classList.toggle('act',b);
+  if((a||b)&&Date.now()-ultScroll>480){ultScroll=Date.now();scroll_(a?'subir':'bajar',0)}
+}
+
+/* lugares y mapa */
+function dist(a,b,c,d){const R=6371000,r=x=>x*Math.PI/180,dl=r(c-a),dn=r(d-b),h=Math.sin(dl/2)**2+Math.cos(r(a))*Math.cos(r(c))*Math.sin(dn/2)**2;return Math.round(R*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h)))}
+function rumbo(a,b,c,d){const x=c-a,y=d-b;if(Math.abs(x)<.0003&&Math.abs(y)<.0003)return'muy cerca de ti';return'hacia el '+(x>=0?'norte':'sur')+'-'+(y>=0?'este':'oeste')}
+function como(l){let e='';if(gps)e=` Desde tu GPS está a unos ${dist(gps.lat,gps.lon,l.coords[0],l.coords[1])} metros, ${rumbo(gps.lat,gps.lon,l.coords[0],l.coords[1])}.`;return(l.llegar||'Avanza por rutas niveladas buscando rampas.')+e}
+function pintar(lista,nom){
+  lugares=lista;capa.clearLayers();mk={};$('lugares').innerHTML='';
+  lista.forEach((l,i)=>{
+    if(i===0)selId=l.id;
+    const c=document.createElement('div');c.className='lugar mir'+(i===0?' sel':'');c.dataset.l=l.id;
+    c.innerHTML=`<h3>${l.nombre}</h3><p>${l.rampa}</p><span class="tag">♿ ${nom}</span><span class="fix"></span>`;
+    c.onclick=()=>elegir(l.id,1,1);$('lugares').appendChild(c);
+    mk[l.id]=L.marker(l.coords).addTo(capa).bindPopup(`<b>${l.nombre}</b><br>${l.rampa}`).on('click',()=>elegir(l.id,0,0));
+  });
+  if(lista[0])$('info').innerHTML=`<b>📍 ${lista[0].nombre}:</b> ${lista[0].rampa}. <i>Cómo llegar:</i> ${como(lista[0])}`;
+}
+function elegir(id,voz,llegar){
+  const l=lugares.find(x=>x.id===id);if(!l)return;selId=id;
+  document.querySelectorAll('.lugar').forEach(c=>c.classList.toggle('sel',c.dataset.l===id));
+  mapa.setView(l.coords,16);mk[id]&&mk[id].openPopup();if(llegar){ruta(l);return}
+  const g=como(l);
+  decir(llegar?`Para llegar a ${l.nombre}: ${g}`:`${l.nombre}. ${l.rampa}. ${g}`,voz);
+  $('info').innerHTML=`<b>📍 ${l.nombre}:</b> ${l.rampa}. <i>Cómo llegar:</i> ${g}`;
+}
+async function puntos(lat,lon,nom){
+  let p=[];
+  try{
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:`[out:json][timeout:8];(node(around:3500,${lat},${lon})["wheelchair"="yes"];way(around:3500,${lat},${lon})["wheelchair"="yes"];node(around:3500,${lat},${lon})["ramp"="yes"];node(around:3500,${lat},${lon})["amenity"~"hospital|clinic|pharmacy|bank|townhall|marketplace|school"];);out center 25;`});
+    const d=await r.json();
+    p=(d.elements||[]).filter(e=>e.lat||e.center).sort((a,b)=>dist(lat,lon,a.lat||a.center.lat,a.lon||a.center.lon)-dist(lat,lon,b.lat||b.center.lat,b.lon||b.center.lon)).slice(0,10).map((e,i)=>{const a=e.lat||e.center.lat,o=e.lon||e.center.lon;return{id:'o'+i,nombre:(e.tags&&e.tags.name)||`Acceso con rampa #${i+1}`,coords:[a,o],rampa:(e.tags&&e.tags.wheelchair==='yes')?'♿ Accesible para silla de ruedas (según el mapa)':(e.tags&&e.tags.ramp==='yes')?'Rampa registrada en el mapa':'Lugar público cercano (confirma la rampa al llegar)',llegar:`Desde el centro de ${nom}, ve ${rumbo(lat,lon,a,o)} por calles llanas hasta el ingreso sin escalones.`}});
+  }catch(e){}
+  if(!p.length)p=/satipo/i.test(nom)?RESP.slice():[{id:'r1',nombre:`Centro de ${nom}`,coords:[lat,lon],rampa:'Zona principal: busca esquinas rebajadas y rampas',llegar:`Avanza al centro de ${nom} por rutas niveladas.`},{id:'r2',nombre:`Servicios — ${nom}`,coords:[lat+.002,lon+.002],rampa:'Servicios públicos con acceso en primer nivel',llegar:`Desde la plaza de ${nom} ve a la zona de servicios por veredas amplias.`}];
+  pintar(p,nom);return p;
+}
+function ciudadDe(t){
+  const m=norm(t).replace(/[¿?¡!.,]/g,' ').match(/(?:viajar a|voy a|ir a|estoy en|ciudad de|rampas en|rampa en|accesibilidad en|en)\s+([a-z\s]{3,35})/);
+  let c=m?m[1]:norm(t);
+  return c.replace(/\b(por favor|donde|hay|rampas?|accesibilidad|para|silla|de|ruedas|busca|buscame|buscar|como|llego|llegar)\b/g,' ').replace(/\s+/g,' ').trim();
+}
+async function buscarCiudad(q,anun=true){
+  const nom=ciudadDe(q)||'satipo';
+  if(anun)decir(`Buscando ${nom} y sus rampas…`,1);
+  try{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&q='+encodeURIComponent(nom),{headers:{'Accept-Language':'es'}});
+    const d=await r.json();let lat=-11.2538,lon=-74.6382,corto=nom[0].toUpperCase()+nom.slice(1),largo=corto;
+    if(d.length){lat=+d[0].lat;lon=+d[0].lon;corto=d[0].display_name.split(',')[0];largo=d[0].display_name}
+    else if(!/satipo/.test(nom)){decir(`No encontré "${nom}". Prueba con otro nombre de lugar del Perú.`,1);return}
+    ciudad=corto;$('ciu').textContent=largo;mapa.setView([lat,lon],15);
+    const p=await puntos(lat,lon,corto);
+    if(anun)decir(`Listo, ubiqué ${corto}. Opciones: ${p.map(x=>x.nombre).join(', ')}. Para empezar por ${p[0].nombre}: ${como(p[0])}`,1);
+  }catch(e){
+    if(/satipo/.test(nom)){ciudad='Satipo';pintar(RESP,'Satipo');anun&&decir('Aquí tienes rampas de referencia en Satipo: '+RESP[0].nombre+'. '+RESP[0].llegar,1)}
+    else decir('Ahorita no pude conectar con el mapa.',1);
+  }
+}
+function ubicar(){
+  if(!navigator.geolocation){decir('Tu navegador no permite GPS.',1);return}
+  decir('¡Hola! Soy Luna, ¿en qué te puedo ayudar? Mientras tanto, voy a ver dónde estás para ubicar las rampas más cercanas…',1);
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    const lat=pos.coords.latitude,lon=pos.coords.longitude;gps={lat,lon};let c='tu zona';
+    try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`,{headers:{'Accept-Language':'es'}});const d=await r.json();c=d.address.city||d.address.town||d.address.village||c;$('ciu').textContent=d.display_name;dirActual=d.display_name;$('ubic').textContent=d.display_name}catch(e){}
+    ciudad=c;mapa.setView([lat,lon],16);window.mu&&mapa.removeLayer(window.mu);window.mu=L.marker([lat,lon],{icon:ICONO}).addTo(mapa).bindPopup('📍 Estás aquí');if(!dirActual)$('ubic').textContent=c;const p=await puntos(lat,lon,c);
+    decir(`Estás en ${c}. Para ir a ${p[0].nombre}: ${como(p[0])}`,1);
+  },()=>{decir('No pude ver tu ubicación. Te muestro Satipo; dime en qué ciudad estás.',1);$('ubic').textContent='Satipo (ubicación no permitida)';buscarCiudad('Satipo, Junín, Perú',false)});
+}
+
+/* conversación (sin acentos para que siempre entienda) */
+function conversar(raw){
+  const q=norm(raw);
+  if(!$('alarma').hidden){
+    if(/cancel|estoy bien|ya paso/.test(q)){cancelarAlarma();return 1}
+    if(/ambulancia|hospital|samu|medico/.test(q)){llamar('106');return 1}
+    if(/policia/.test(q)){llamar('105');return 1}
+    if(/familiar|mama|papa|contacto/.test(q)){llamarFamiliar();return 1}
+  }
+  if(/\b(auxilio|socorro|ayudame|me cai|me he caido|me caigo|me desmaye|me siento mal|me duele mucho)\b/.test(q)||/^(ayuda|necesito ayuda|ayuda urgente)\W*$/.test(q.trim())||/(activar|tengo una|es una) emergencia/.test(q)){alarma();return 1}
+  if(/sin manos|como uso|como se usa|como funciona/.test(q)){decir(TXT.manos,1);return 1}
+  if(/barra amarilla/.test(q)){decir(TXT.barra,1);return 1}
+  if(/pedir ayuda|ayuda en la calle|estoy perdid|me perdi/.test(q)){perdido();return 1}
+  if(/compartir mi ubicacion|enviar mi ubicacion|mandar mi ubicacion/.test(q)){compartir();return 1}
+  if(/llam/.test(q)&&/familiar|contacto|mama|papa/.test(q)){llamarFamiliar();return 1}
+  if(/emergencia|ambulancia|policia|bomberos/.test(q)){decir('Números de emergencia en Perú: Policía, 105. SAMU, ambulancia, 106. Puedes tocar los botones de la sección Emergencia para llamar.',1);return 1}
+  if(/\b(bajar|baja|abajo)\b/.test(q)){scroll_('bajar',1);return 1}
+  if(/\b(subir|sube|arriba)\b/.test(q)){scroll_('subir',1);return 1}
+  if(/\b(repite|repetir|otra vez|no escuche)\b/.test(q)){decir(ultima,1);return 1}
+  if(/\b(para|detente|silencio|calla)\b/.test(q)&&q.split(' ').length<3){speechSynthesis.cancel();return 1}
+  if(/como llego|como llegar|indicaciones|ruta|camino/.test(q)){const o=lugares.find(l=>l.id===selId)||lugares[0];o?ruta(o):buscarCiudad(ciudad);return 1}
+  const cat=[['salud',/hospital|salud|clinica|posta|doctor|medico/],['farmacia',/farmacia|botica/],['banco',/banco|cajero/],['mercado',/mercado|tienda/],['colegio',/colegio|escuela|universidad/],['bano',/bano|servicios higienicos/],['comida',/restaurante|comer|comida|cafe/],['municipalidad',/municipalidad|comisaria|policia/]].find(x=>x[1].test(q));
+  if(cat){cerca(cat[0]);return 1}
+  if(/que lugares|donde puedo ir|que hay|lugares cercanos|mas cercano/.test(q)&&lugares.length){decir(`Cerca tienes: ${lugares.slice(0,6).map(l=>l.nombre).join(', ')}. Dime a cuál quieres ir.`,1);return 1}
+  if(/cuanto falta|que tan lejos|distancia/.test(q)&&lugares.length){const l=lugares.find(x=>x.id===selId)||lugares[0],o=origen();decir(`${l.nombre} está a unos ${dist(o[0],o[1],l.coords[0],l.coords[1])} metros en línea recta.`,1);return 1}
+  if(/rampa|donde esta|donde hay|silla de ruedas|accesib/.test(q)){
+    const c=/satipo/.test(q)?'satipo':ciudadDe(q);
+    if(c&&c.length>=3&&c!==norm(ciudad)){buscarCiudad(c);return 1}
+    if(!lugares.length)pintar(RESP,'Satipo');
+    decir(`En ${ciudad} tengo: ${lugares.map(l=>l.nombre).join(', ')}. Primero: ${lugares[0].nombre}. ${como(lugares[0])}`,1);return 1}
+  if(/donde estoy|mi ubicacion/.test(q)){dirActual?decir('Estás en '+dirActual+'. Pregúntame por rampas cerca de ti.',1):ubicar();return 1}
+  if(/\b(hola|buenos dias|buenas tardes|buenas noches|que tal)\b/.test(q)){decir('¡Hola! ¿Cómo estás? Dime si quieres buscar rampas, saber cómo llegar, o subir y bajar la página.',1);return 1}
+  if(/como estas/.test(q)){decir('Muy bien, atenta contigo. ¿Y tú? Dime qué necesitas.',1);return 1}
+  if(/que haces|en que me puedes ayudar/.test(q)){decir('Busco rampas en Satipo o en la ciudad que me digas, te explico cómo llegar y subo o bajo la página.',1);return 1}
+  if(/\b(gracias|ok|vale|listo|perfecto)\b/.test(q)&&q.split(' ').length<=4){decir('¡Con mucho gusto! ¿Algo más?',1);return 1}
+  return 0;
+}
+function consulta(t){
+  t=(t||'').trim();if(!t)return;burbuja(t,1);
+  if(conversar(t))return;
+  const q=norm(t),c=lugares.find(l=>q.split(/\s+/).some(w=>w.length>4&&norm(l.nombre).includes(w)));
+  if(c){elegir(c.id,1,1);return}
+  if(q.split(/\s+/).length<=3||/viajar|voy a|ir a|ciudad/.test(q)){buscarCiudad(t);return}
+  decir(`Te escuché: "${t}". Dime si busco rampas, te explico cómo llegar, o subo/bajo la página.`,1);
+}
+function enviar(){clearTimeout(tEsp);const i=$('inp'),t=(acum||i.value).trim();acum='';i.value='';if(t)consulta(t)}
+
+/* micrófono: ignora lo que dice Luna para no escucharse a sí misma */
+function iniciarVoz(forzar){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$('micro').textContent='Solo texto/botones';return}
+  if(!E.voz){$('micro').textContent='Apagada';return}
+  if(escuchando&&!forzar)return;
+  try{rec&&rec.abort()}catch(e){}
+  rec=new SR();rec.lang='es-PE';rec.continuous=true;rec.interimResults=true;
+  rec.onstart=()=>{escuchando=true;$('micro').textContent='Escuchando'};
+  rec.onresult=ev=>{
+    if(!E.voz||!E.luna||hablando)return;
+    let par='';
+    for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];r.isFinal?acum=(acum+' '+r[0].transcript).trim():par+=r[0].transcript}
+    const m=(acum+' '+par).trim();$('inp').value=m;
+    if(/\benviar\s*$/i.test(m)&&Date.now()-(window.ultEnv||0)>1500){window.ultEnv=Date.now();clearTimeout(tEsp);const t=m.replace(/\benviar\s*$/i,'').trim();acum='';$('inp').value='';if(t)consulta(t);return}
+    clearTimeout(tEsp);
+    tEsp=setTimeout(()=>{const t=(acum||m).trim();acum='';$('inp').value='';if(t)consulta(t)},E.apoyo==='habla_lenta'?3500:1500);
+  };
+  rec.onerror=ev=>{escuchando=false;$('micro').textContent=ev.error==='not-allowed'?'Permite el micrófono (usa https o localhost)':'Reintentando'};
+  rec.onend=()=>{escuchando=false;if(E.voz&&E.luna)setTimeout(()=>{if(E.voz&&E.luna&&!escuchando)try{rec.start()}catch(e){}},400);else $('micro').textContent='Apagada'};
+  try{rec.start()}catch(e){}
+}
+function pararVoz(){clearTimeout(tEsp);escuchando=false;speechSynthesis.cancel();try{rec&&rec.abort()}catch(e){}$('micro').textContent='Apagada'}
+
+/* cámara y mirada */
+function iniciarGaze(){
+  if(typeof webgazer==='undefined')return;
+  try{webgazer.setGazeListener(d=>{if(d&&E.cam)mirada(d.x+window.__off.x,d.y+window.__off.y)}).begin();webgazer.showVideoPreview(false).showPredictionPoints(false).showFaceOverlay(false).showFaceFeedbackBox(false)}catch(e){}
+}
+function pararGaze(){$('punto').style.display='none';try{webgazer.pause()}catch(e){}}
+window.__avisoCam=()=>decir('No pude abrir la cámara. Permite el acceso a la cámara en tu navegador.',1);
+function mirada(x,y){
+  ultPunto={x,y};tilt(x,y);const p=$('punto');p.style.display='block';p.style.left=x+'px';p.style.top=y+'px';
+  miradaBordes(y);
+  const el=document.elementFromPoint(x,y),ob=el&&el.closest('.mir');
+  if(ob&&ob!==fijado){
+    limpiar();fijado=ob;ob.classList.add('fijando');t0=Date.now();
+    tFij=setInterval(()=>{
+      const pc=Math.min((Date.now()-t0)/1500*100,100),b=fijado&&fijado.querySelector('.fix');
+      if(b)b.style.width=pc+'%';
+      if(pc>=100){const t=fijado;limpiar();accion(t)}
+    },50);
+  }else if(!ob)limpiar();
+}
+let fijado=null,t0=0,tFij=null;
+const ICONO=L.divIcon({html:'<div class="muneco">🧑‍🦽</div>',className:'',iconSize:[38,38],iconAnchor:[19,19]});
+let rutaCapa=null,caminante=null,animT=null;
+function origen(){return gps?[gps.lat,gps.lon]:[mapa.getCenter().lat,mapa.getCenter().lng]}
+const MOD={left:'gira a la izquierda',right:'gira a la derecha','slight left':'ligeramente a la izquierda','slight right':'ligeramente a la derecha','sharp left':'giro cerrado a la izquierda','sharp right':'giro cerrado a la derecha',straight:'sigue recto',uturn:'da la vuelta'};
+async function ruta(l){
+  const [la,lo]=origen();clearInterval(animT);rutaCapa&&mapa.removeLayer(rutaCapa);caminante&&mapa.removeLayer(caminante);
+  let pts=[[la,lo],l.coords],txt='',dur=0,m=dist(la,lo,l.coords[0],l.coords[1]);
+  try{const r=await fetch(`https://routing.openstreetmap.de/routed-foot/route/v1/foot/${lo},${la};${l.coords[1]},${l.coords[0]}?overview=full&geometries=geojson&steps=true`);const d=await r.json(),rt=d.routes[0];
+    pts=rt.geometry.coordinates.map(c=>[c[1],c[0]]);m=Math.round(rt.distance);dur=Math.round(rt.duration/60);
+    txt=rt.legs[0].steps.filter(x=>x.maneuver.type!=='depart'&&x.maneuver.type!=='arrive').slice(0,4).map(x=>(MOD[x.maneuver.modifier]||'sigue recto')+(x.name?' por '+x.name:'')).join(', luego ')}catch(e){}
+  rutaCapa=L.polyline(pts,{color:'#0284c7',weight:6,opacity:.85}).addTo(mapa);mapa.fitBounds(rutaCapa.getBounds(),{padding:[40,40]});
+  caminante=L.marker(pts[0],{icon:ICONO}).addTo(mapa);let i=0;const paso=Math.max(1,Math.ceil(pts.length/120));
+  animT=setInterval(()=>{i+=paso;if(i>=pts.length){i=pts.length-1;clearInterval(animT)}caminante.setLatLng(pts[i])},80);
+  const t=`Ruta a ${l.nombre}: ${m} metros${dur?', unos '+dur+' minutos a pie':''}. ${txt?'Indicaciones: '+txt+'. ':''}Confirma las rampas en el camino.`;
+  decir(t,1);$('info').innerHTML=`<b>🧭 ${l.nombre}:</b> ${t}`;
+}
+const CATS={salud:['hospital|clinic|doctors','salud','centro de salud'],farmacia:['pharmacy','farmacias','farmacia'],banco:['bank|atm','bancos','banco'],mercado:['marketplace|supermarket','mercados','mercado'],colegio:['school|university|college','colegios','colegio'],bano:['toilets','baños','baño público'],comida:['restaurant|cafe|fast_food','comida','restaurante'],municipalidad:['townhall|police','municipalidad','oficina pública']};
+async function cerca(k){
+  const [la,lo]=origen(),c=CATS[k];decir(`Buscando ${c[1]} cerca de ti…`,1);
+  try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:`[out:json][timeout:10];(node(around:3000,${la},${lo})["amenity"~"^(${c[0]})$"];way(around:3000,${la},${lo})["amenity"~"^(${c[0]})$"];);out center 40;`});
+    const d=await r.json();
+    const p=(d.elements||[]).filter(e=>e.lat||e.center).map((e,i)=>{const a=e.lat||e.center.lat,o=e.lon||e.center.lon,w=e.tags&&e.tags.wheelchair==='yes';return{id:'c'+i,nombre:(e.tags&&e.tags.name)||c[2],coords:[a,o],d:dist(la,lo,a,o),rampa:w?'♿ Accesible para silla de ruedas (según el mapa)':'Confirma la rampa al llegar',llegar:`Desde tu posición ve ${rumbo(la,lo,a,o)}.`}}).sort((a,b)=>a.d-b.d).slice(0,6);
+    if(!p.length){decir(`No encontré ${c[1]} cerca en el mapa.`,1);return}
+    pintar(p,c[1]);decir(`Encontré ${p.length}: ${p.map(x=>x.nombre+' a '+x.d+' metros').join(', ')}. El más cercano es ${p[0].nombre}. Toca uno o dime cómo llego.`,1);
+  }catch(e){decir('No pude consultar el mapa ahora.',1)}
+}
+const TXT={manos:'Puedes usar VozMotora sin manos: mira un botón hasta que se llene la barra amarilla, o háblame, o pestañea una vez para subir la página y dos veces para bajarla.',barra:'La barra amarilla se llena mientras miras un botón. Cuando llega al final, el botón se activa. Si miras a otro lado, se reinicia.',ayuda:'Si necesitas ayuda en la calle, pide apoyo a una persona cercana o toca Compartir mi ubicación para avisar a un familiar por WhatsApp. En una emergencia llama al 105 de la Policía o al 106 del SAMU para una ambulancia.'};
+function perdido(){decir((dirActual?`Estás en ${dirActual}. `:'')+TXT.ayuda,1)}
+function compartir(){
+  if(!gps){decir('Primero necesito saber dónde estás. Permite la ubicación.',1);ubicar();return}
+  decir('Abriendo WhatsApp para que elijas a quién enviar tu ubicación.',1);
+  window.open('https://wa.me/?text='+encodeURIComponent('Estoy aquí: https://www.google.com/maps?q='+gps.lat+','+gps.lon+' (enviado desde VozMotora)'),'_blank');
+}
+function leerContacto(){try{return JSON.parse(localStorage.getItem('vm_contacto')||'null')}catch(e){return null}}
+function guardarContacto(){const n=$('cNom').value.trim(),t=$('cTel').value.replace(/[^\d+]/g,'');if(!t){decir('Escribe el número de tu familiar para guardarlo.',1);return}try{localStorage.setItem('vm_contacto',JSON.stringify({n,t}))}catch(e){}decir('Guardé el contacto'+(n?' de '+n:'')+'.',1)}
+function llamarFamiliar(){const c=leerContacto();if(!c){decir('Aún no guardaste un contacto. Escribe el nombre y el número, y toca Guardar.',1);return}decir('Llamando a '+(c.n||'tu familiar')+'.',1);setTimeout(()=>{location.href='tel:'+c.t},1200)}
+function decirContacto(){const c=leerContacto();decir(c?'Tu contacto de confianza es '+(c.n||'tu familiar')+', número '+c.t.split('').join(' ')+'.':'Aún no guardaste un contacto de confianza.',1)}
+addEventListener('load',()=>{const c=leerContacto();if(c){$('cNom').value=c.n||'';$('cTel').value=c.t||''}});
+let tAlarma=null;
+function llamar(t){decir('Llamando.',0);setTimeout(()=>{location.href='tel:'+t},600)}
+function alarma(){
+  if(!$('alarma').hidden)return;
+  const c=leerContacto();let n=10;$('alarma').hidden=false;$('alN').textContent=n;
+  $('alTxt').style.display=c?'block':'none';
+  decir(c?'Estoy contigo. Voy a llamar a '+(c.n||'tu familiar')+' en 10 segundos. Di cancelar si estás bien. También puedes decir ambulancia o policía.':'Estoy contigo. Di ambulancia, policía o cancelar. Aún no guardaste un familiar.',1);
+  clearInterval(tAlarma);
+  if(c)tAlarma=setInterval(()=>{n--;$('alN').textContent=Math.max(n,0);if(n<=0){clearInterval(tAlarma);llamar(c.t)}},1000);
+}
+function cancelarAlarma(){clearInterval(tAlarma);$('alarma').hidden=true;decir('Listo, cancelé la emergencia. Me alegra que estés bien.',1)}
+function tilt(x,y){const v=document.getElementById('av3d');if(v)v.style.transform=`perspective(500px) rotateY(${(x/innerWidth-.5)*28}deg) rotateX(${-(y/innerHeight-.5)*20}deg)`}
+function limpiar(){clearInterval(tFij);if(fijado){fijado.classList.remove('fijando');const b=fijado.querySelector('.fix');if(b)b.style.width='0'}fijado=null}
+window.__punto=mirada;
+document.addEventListener('mousemove',e=>mirada(e.clientX,e.clientY));
+function accion(el){el.click()}
+
+/* interruptores */
+const NOM={luna:['🌙 Luna','b-luna'],voz:['🎙️ Voz','b-voz'],cam:['📷 Cámara','b-cam'],pest:['😉 Pestañeo: 1=Sube / 2=Baja','b-pest']};
+function pintarBotones(){
+  for(const k in NOM){const b=$(NOM[k][1]);b.firstChild.textContent=NOM[k][0]+(k==='pest'?'':': '+(E[k]?'ON':'OFF'));b.classList.toggle('on',E[k]);b.classList.toggle('off',!E[k])}
+}
+function toggle(k){
+  E[k]=!E[k];pintarBotones();
+  if(k==='pest')window.__pest=E.pest;
+  if(k==='cam'){if(E.cam){iniciarGaze();window.__rostro&&window.__rostro()}else{pararGaze();window.__rostroOff&&window.__rostroOff()}}
+  if(k==='voz'){E.voz?(iniciarVoz(1),decir('Micrófono encendido. Te escucho.',1)):pararVoz()}
+  if(k==='luna'){E.luna?(decir('¡Volví! ¿En qué te ayudo?',1),iniciarVoz(0)):speechSynthesis.cancel()}
+}
+/* activa TODO a la vez con un solo toque */
+function iniciarTodo(){
+  E.luna=E.voz=E.cam=E.pest=true;window.__pest=true;pintarBotones();
+  iniciarVoz(1);iniciarGaze();window.__rostro&&window.__rostro();
+  ubicar();
+}
+addEventListener('resize',()=>{mapa.invalidateSize()});
+addEventListener('DOMContentLoaded',()=>{
+  const ua=navigator.userAgent;$('disp').textContent=/Mobi|iPhone/i.test(ua)||innerWidth<640?'Celular':innerWidth<1024?'Tablet':'Computadora';
+  pintar(RESP,'Satipo');iniciarTodo();
+  ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{if(!window.oyo&&ultima)hablar(ultima)},{once:true}));
+});
+</script>
 </body>
 </html>
